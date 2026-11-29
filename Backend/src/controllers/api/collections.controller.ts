@@ -121,9 +121,76 @@ async function addPlay(req: Request, res: Response) {
   res.json(savedRecord);
 }
 
+async function updateStatus(req: Request, res: Response) {
+  const paramId = Number(req.params.id);
+  const status = req.body.status;
+  if (!paramId || isNaN(paramId)) {
+    res.status(400).json({ message: "Bad Request" });
+    return;
+  }
+
+  if (status !== "Not played yet" && status !== "In progress" && status !== "Played") {
+    res.status(400).json({ message: "Status must be Not played yet, In progress or Played" });
+    return;
+  }
+
+  const record = await findRecord(paramId);
+  if (!record) {
+    res.status(404).json({ message: "Record not found" });
+    return;
+  }
+
+  if (status === "Played" && record.plays === 0) {
+    res.status(400).json({ message: "Add a play first" });
+    return;
+  }
+
+  const inProgress = await countInProgress();
+  const alreadyInProgress = record.status === "In progress";
+  if (status === "In progress" && !alreadyInProgress && inProgress >= 3) {
+    res.status(409).json({ message: "You already have 3 games in progress" });
+    return;
+  }
+
+  record.status = status;
+  const savedRecord = await recordRepository.save(record);
+  res.json(savedRecord);
+}
+
+async function updateRating(req: Request, res: Response) {
+  const paramId = Number(req.params.id);
+  const rating = Number(req.body.rating);
+  if (!paramId || isNaN(paramId)) {
+    res.status(400).json({ message: "Bad Request" });
+    return;
+  }
+
+  if (isNaN(rating) || rating < 1 || rating > 5) {
+    res.status(400).json({ message: "Rating must be between 1 and 5" });
+    return;
+  }
+
+  const record = await findRecord(paramId);
+  if (!record) {
+    res.status(404).json({ message: "Record not found" });
+    return;
+  }
+
+  if (record.status !== "Played") {
+    res.status(400).json({ message: "You can only rate a played game" });
+    return;
+  }
+
+  record.rating = rating;
+  const savedRecord = await recordRepository.save(record);
+  res.json(savedRecord);
+}
+
 export {
     getAllRecords,
     getRecordById,
     addRecord,
-    addPlay
+    addPlay,
+    updateStatus,
+    updateRating
 }

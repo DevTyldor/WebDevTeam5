@@ -23,13 +23,13 @@ class CollectionRecord {
     @Column("text")
     note: string;
 
-    constructor(o: string, g: number, s: string, p: number, r: number, n: string){
-        this.owner = o;
-        this.gameId = g;
-        this.status = s;
-        this.plays = p;
-        this.rating = r;
-        this.note = n;
+    constructor(owner: string, gameId: number, status: string, plays: number, rating: number, note: string){
+        this.owner = owner;
+        this.gameId = gameId;
+        this.status = status;
+        this.plays = plays;
+        this.rating = rating;
+        this.note = note;
     }
 }
 

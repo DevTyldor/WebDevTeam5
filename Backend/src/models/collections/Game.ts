@@ -2,9 +2,9 @@ class Game {
     id: number;
     title: string;
 
-    constructor(i: number, t: string){
-        this.id = i;
-        this.title = t;
+    constructor(id: number, title: string){
+        this.id = id;
+        this.title = title;
     }
 }
 
@@ -21,7 +21,7 @@ function getAllGames() : Game[] {
 }
 
 function getGameTitle(id: number) : string {
-    const game = games.find(g => g.id === id);
+    const game = games.find(game => game.id === id);
     if (game) {
         return game.title;
     }

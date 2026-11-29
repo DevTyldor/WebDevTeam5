@@ -17,11 +17,11 @@ class Shelf {
     @Column("boolean")
     isPublic: boolean;
 
-    constructor(o: string, n: string, d: string, p: boolean){
-        this.owner = o;
-        this.name = n;
-        this.description = d;
-        this.isPublic = p;
+    constructor(owner: string, name: string, description: string, isPublic: boolean){
+        this.owner = owner;
+        this.name = name;
+        this.description = description;
+        this.isPublic = isPublic;
     }
 }
 

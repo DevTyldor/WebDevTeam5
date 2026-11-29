@@ -60,7 +60,7 @@ export async function seedGameSessions() {
 
   for(let session of seedSessions){
     let created = await sessionRepository.create(session);
-    sessionRepository.save(created);
+    await sessionRepository.save(created);
     console.log(`[seed.ts]: Successfully created session ${session.name}`);
   }
 }

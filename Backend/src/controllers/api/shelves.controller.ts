@@ -115,10 +115,30 @@ async function addGameToShelf(req: Request, res: Response) {
   res.status(201).json(savedShelfGame);
 }
 
+async function deleteShelf(req: Request, res: Response) {
+  const paramId = Number(req.params.id);
+  if (!paramId || isNaN(paramId)) {
+    res.status(400).json({ message: "Bad Request" });
+    return;
+  }
+
+  const shelf = await shelfRepository.findOneBy({ id: paramId, owner: me });
+  if (!shelf) {
+    res.status(404).json({ message: "Shelf not found" });
+    return;
+  }
+
+  await shelfGameRepository.delete({ shelf: { id: paramId } });
+  await shelfRepository.delete({ id: paramId });
+
+  res.json({ message: "Shelf deleted" });
+}
+
 export {
     getAllShelves,
     getShelfById,
     getPublicShelf,
     addShelf,
-    addGameToShelf
+    addGameToShelf,
+    deleteShelf
 }

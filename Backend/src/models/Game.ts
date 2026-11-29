@@ -1,4 +1,5 @@
-import { Entity, PrimaryGeneratedColumn, Column } from "typeorm";
+import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from "typeorm";
+import { ShelfGame } from "./collections/ShelfGame.js";
 
 @Entity()
 class Game {
@@ -28,6 +29,9 @@ class Game {
 
     @Column("text")
     image: string;
+
+    @OneToMany(() => ShelfGame, (shelfGame) => shelfGame.game)
+    shelfGames?: ShelfGame[];
 
     constructor(
         title: string,

@@ -1,5 +1,6 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne } from "typeorm";
+import { Entity, PrimaryGeneratedColumn, ManyToOne } from "typeorm";
 import { Shelf } from "./Shelf.js";
+import { Game } from "../Game.js";
 
 @Entity()
 class ShelfGame {
@@ -9,12 +10,12 @@ class ShelfGame {
     @ManyToOne(() => Shelf, (shelf) => shelf.shelfGames)
     shelf?: Shelf;
 
-    @Column("integer")
-    gameId: number;
+    @ManyToOne(() => Game, (game) => game.shelfGames)
+    game?: Game;
 
-    constructor(shelf: Shelf, gameId: number){
+    constructor(shelf: Shelf, game: Game){
         this.shelf = shelf;
-        this.gameId = gameId;
+        this.game = game;
     }
 }
 

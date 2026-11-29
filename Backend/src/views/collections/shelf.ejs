@@ -17,7 +17,7 @@
 
         <ul>
             <% shelfGames.forEach(shelfGame => { %>
-                <li><%= getGameTitle(games, shelfGame.gameId) %></li>
+                <li><%= shelfGame.game.title %></li>
             <% }) %>
         </ul>
 

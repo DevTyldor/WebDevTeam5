@@ -1,10 +1,19 @@
 import type { Request, Response } from "express";
 import { AppDataSource } from "../../data-source.js";
 import { CollectionRecord } from "../../models/collections/CollectionRecord.js";
+import { Game } from "../../models/Game.js";
 
 const recordRepository = AppDataSource.getRepository(CollectionRecord);
+const gameRepository = AppDataSource.getRepository(Game);
 
 const me = "Stefano";
+
+async function countInProgress() {
+  const inProgress = await recordRepository.find({
+    where: { owner: me, status: "In progress" },
+  });
+  return inProgress.length;
+}
 
 async function getAllRecords(req: Request, res: Response) {
   const filters: any = { owner: me };
@@ -37,7 +46,57 @@ async function getRecordById(req: Request, res: Response) {
   res.json(record);
 }
 
+async function addRecord(req: Request, res: Response) {
+  const gameId = Number(req.body.gameId);
+  const status = req.body.status;
+  let note = req.body.note;
+  if (!note) {
+    note = "";
+  }
+
+  if (!gameId || isNaN(gameId)) {
+    res.status(400).json({ message: "Bad Request" });
+    return;
+  }
+
+  if (status !== "Not played yet" && status !== "In progress") {
+    res.status(400).json({ message: "Status must be Not played yet or In progress" });
+    return;
+  }
+
+  const game = await gameRepository.findOneBy({ id: gameId });
+  if (!game) {
+    res.status(404).json({ message: "Game not found" });
+    return;
+  }
+
+  const existing = await recordRepository.findOneBy({ owner: me, game: { id: gameId } });
+  if (existing) {
+    res.status(409).json({ message: "This game is already in your collection" });
+    return;
+  }
+
+  const inProgress = await countInProgress();
+  if (status === "In progress" && inProgress >= 3) {
+    res.status(409).json({ message: "You already have 3 games in progress" });
+    return;
+  }
+
+  const newRecord = recordRepository.create({
+    owner: me,
+    game: game,
+    status: status,
+    plays: 0,
+    rating: 0,
+    note: note,
+  });
+  const savedRecord = await recordRepository.save(newRecord);
+  console.log(`New record saved with id ${savedRecord.id}`);
+  res.status(201).json(savedRecord);
+}
+
 export {
     getAllRecords,
-    getRecordById
+    getRecordById,
+    addRecord
 }

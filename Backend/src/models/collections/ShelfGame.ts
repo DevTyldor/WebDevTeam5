@@ -11,9 +11,9 @@ class ShelfGame {
     @Column("integer")
     gameId: number;
 
-    constructor(s: number, g: number){
-        this.shelfId = s;
-        this.gameId = g;
+    constructor(shelfId: number, gameId: number){
+        this.shelfId = shelfId;
+        this.gameId = gameId;
     }
 }
 

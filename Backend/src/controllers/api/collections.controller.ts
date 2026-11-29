@@ -15,6 +15,14 @@ async function countInProgress() {
   return inProgress.length;
 }
 
+async function findRecord(id: number) {
+  const record = await recordRepository.findOne({
+    where: { id: id, owner: me },
+    relations: { game: true },
+  });
+  return record;
+}
+
 async function getAllRecords(req: Request, res: Response) {
   const filters: any = { owner: me };
   if (req.query.status) {
@@ -35,10 +43,7 @@ async function getRecordById(req: Request, res: Response) {
     return;
   }
 
-  const record = await recordRepository.findOne({
-    where: { id: paramId, owner: me },
-    relations: { game: true },
-  });
+  const record = await findRecord(paramId);
   if (!record) {
     res.status(404).json({ message: "Record not found" });
     return;
@@ -95,8 +100,30 @@ async function addRecord(req: Request, res: Response) {
   res.status(201).json(savedRecord);
 }
 
+async function addPlay(req: Request, res: Response) {
+  const paramId = Number(req.params.id);
+  if (!paramId || isNaN(paramId)) {
+    res.status(400).json({ message: "Bad Request" });
+    return;
+  }
+
+  const record = await findRecord(paramId);
+  if (!record) {
+    res.status(404).json({ message: "Record not found" });
+    return;
+  }
+
+  record.plays = record.plays + 1;
+  if (record.plays === 1) {
+    record.status = "Played";
+  }
+  const savedRecord = await recordRepository.save(record);
+  res.json(savedRecord);
+}
+
 export {
     getAllRecords,
     getRecordById,
-    addRecord
+    addRecord,
+    addPlay
 }

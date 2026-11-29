@@ -11,7 +11,7 @@
     <% } %>
 
     <% if (record) { %>
-        <h1><%= getGameTitle(games, record.gameId) %></h1>
+        <h1><%= record.game.title %></h1>
         Status: <%= record.status %><br>
         Plays: <%= record.plays %><br>
         Rating: <%= record.rating %><br>

@@ -1,9 +1,13 @@
 import type { Request, Response } from "express";
 import { AppDataSource } from "../../data-source.js";
 import { CollectionRecord } from "../../models/collections/CollectionRecord.js";
+import { Shelf } from "../../models/collections/Shelf.js";
+import { ShelfGame } from "../../models/collections/ShelfGame.js";
 import { Game } from "../../models/Game.js";
 
 const recordRepository = AppDataSource.getRepository(CollectionRecord);
+const shelfRepository = AppDataSource.getRepository(Shelf);
+const shelfGameRepository = AppDataSource.getRepository(ShelfGame);
 const gameRepository = AppDataSource.getRepository(Game);
 
 const me = "Stefano";
@@ -186,11 +190,34 @@ async function updateRating(req: Request, res: Response) {
   res.json(savedRecord);
 }
 
+async function deleteRecord(req: Request, res: Response) {
+  const paramId = Number(req.params.id);
+  if (!paramId || isNaN(paramId)) {
+    res.status(400).json({ message: "Bad Request" });
+    return;
+  }
+
+  const record = await findRecord(paramId);
+  if (!record || !record.game) {
+    res.status(404).json({ message: "Record not found" });
+    return;
+  }
+
+  const shelves = await shelfRepository.find({ where: { owner: me } });
+  for (const shelf of shelves) {
+    await shelfGameRepository.delete({ shelf: { id: shelf.id }, game: { id: record.game.id } });
+  }
+  await recordRepository.delete({ id: paramId });
+
+  res.json({ message: "Game removed from collection" });
+}
+
 export {
     getAllRecords,
     getRecordById,
     addRecord,
     addPlay,
     updateStatus,
-    updateRating
+    updateRating,
+    deleteRecord
 }

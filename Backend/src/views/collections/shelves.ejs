@@ -48,10 +48,8 @@
             Private
         <% } %>
         <ul>
-            <% shelfGames.forEach(shelfGame => { %>
-                <% if (shelfGame.shelfId === shelf.id) { %>
-                    <li><%= getGameTitle(games, shelfGame.gameId) %></li>
-                <% } %>
+            <% shelf.shelfGames.forEach(shelfGame => { %>
+                <li><%= getGameTitle(games, shelfGame.gameId) %></li>
             <% }) %>
         </ul>
       </div>

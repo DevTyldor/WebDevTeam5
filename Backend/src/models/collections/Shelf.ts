@@ -1,4 +1,5 @@
-import { Entity, PrimaryGeneratedColumn, Column } from "typeorm";
+import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from "typeorm";
+import { ShelfGame } from "./ShelfGame.js";
 
 @Entity()
 class Shelf {
@@ -16,6 +17,9 @@ class Shelf {
 
     @Column("boolean")
     isPublic: boolean;
+
+    @OneToMany(() => ShelfGame, (shelfGame) => shelfGame.shelf)
+    shelfGames?: ShelfGame[];
 
     constructor(owner: string, name: string, description: string, isPublic: boolean){
         this.owner = owner;

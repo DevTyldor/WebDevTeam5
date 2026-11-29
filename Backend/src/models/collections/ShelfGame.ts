@@ -1,18 +1,19 @@
-import { Entity, PrimaryGeneratedColumn, Column } from "typeorm";
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne } from "typeorm";
+import { Shelf } from "./Shelf.js";
 
 @Entity()
 class ShelfGame {
     @PrimaryGeneratedColumn()
     id!: number;
 
-    @Column("integer")
-    shelfId: number;
+    @ManyToOne(() => Shelf, (shelf) => shelf.shelfGames)
+    shelf?: Shelf;
 
     @Column("integer")
     gameId: number;
 
-    constructor(shelfId: number, gameId: number){
-        this.shelfId = shelfId;
+    constructor(shelf: Shelf, gameId: number){
+        this.shelf = shelf;
         this.gameId = gameId;
     }
 }

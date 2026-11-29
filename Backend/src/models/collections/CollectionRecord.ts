@@ -1,4 +1,5 @@
-import { Entity, PrimaryGeneratedColumn, Column } from "typeorm";
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne } from "typeorm";
+import { Game } from "../Game.js";
 
 @Entity()
 class CollectionRecord {
@@ -8,8 +9,8 @@ class CollectionRecord {
     @Column("text")
     owner: string;
 
-    @Column("integer")
-    gameId: number;
+    @ManyToOne(() => Game, (game) => game.records)
+    game?: Game;
 
     @Column("text")
     status: string;
@@ -23,9 +24,9 @@ class CollectionRecord {
     @Column("text")
     note: string;
 
-    constructor(owner: string, gameId: number, status: string, plays: number, rating: number, note: string){
+    constructor(owner: string, game: Game, status: string, plays: number, rating: number, note: string){
         this.owner = owner;
-        this.gameId = gameId;
+        this.game = game;
         this.status = status;
         this.plays = plays;
         this.rating = rating;

@@ -19,46 +19,44 @@ async function countInProgress() {
   return inProgress.length;
 }
 
-function getGameTitle(games: Game[], id: number) {
-  const game = games.find(game => game.id === id);
-  if (game) {
-    return game.title;
-  }
-  return "";
+async function findRecord(id: number) {
+  const record = await recordRepository.findOne({
+    where: { id: id, owner: me },
+    relations: { game: true },
+  });
+  return record;
 }
 
 async function renderCollection(res: Response, message: string) {
-  const records = await recordRepository.find({ where: { owner: me } });
-  const games = await gameRepository.find();
+  const records = await recordRepository.find({
+    where: { owner: me },
+    relations: { game: true },
+  });
   res.render("collections/collection", {
     records: records,
-    games: games,
-    getGameTitle: getGameTitle,
     message: message,
   });
 }
 
 async function renderShelves(res: Response, message: string) {
-  const shelves = await shelfRepository.find({ where: { owner: me } });
-  const records = await recordRepository.find({ where: { owner: me } });
-  const shelfGames = await shelfGameRepository.find();
-  const games = await gameRepository.find();
+  const shelves = await shelfRepository.find({
+    where: { owner: me },
+    relations: { shelfGames: { game: true } },
+  });
+  const records = await recordRepository.find({
+    where: { owner: me },
+    relations: { game: true },
+  });
   res.render("collections/shelves", {
     shelves: shelves,
     records: records,
-    shelfGames: shelfGames,
-    games: games,
-    getGameTitle: getGameTitle,
     message: message,
   });
 }
 
 async function renderRecord(res: Response, record: CollectionRecord | null, message: string) {
-  const games = await gameRepository.find();
   res.render("collections/record", {
     record: record,
-    games: games,
-    getGameTitle: getGameTitle,
     message: message,
   });
 }
@@ -78,7 +76,13 @@ async function handleAddGame(req: Request, res: Response) {
   const note = req.body.note;
   const games = await gameRepository.find();
 
-  const existing = await recordRepository.findOneBy({ owner: me, gameId: gameId });
+  const game = await gameRepository.findOneBy({ id: gameId });
+  if (!game) {
+    res.render("collections/add-game", { games: games, message: "Game not found" });
+    return;
+  }
+
+  const existing = await recordRepository.findOneBy({ owner: me, game: { id: gameId } });
   if (existing) {
     res.render("collections/add-game", { games: games, message: "This game is already in your collection" });
     return;
@@ -92,7 +96,7 @@ async function handleAddGame(req: Request, res: Response) {
 
   const newRecord = recordRepository.create({
     owner: me,
-    gameId: gameId,
+    game: game,
     status: status,
     plays: 0,
     rating: 0,
@@ -106,13 +110,13 @@ async function handleAddGame(req: Request, res: Response) {
 
 async function showRecord(req: Request, res: Response) {
   const paramId = Number(req.params.id);
-  const record = await recordRepository.findOneBy({ id: paramId, owner: me });
+  const record = await findRecord(paramId);
   await renderRecord(res, record, "");
 }
 
 async function handlePlay(req: Request, res: Response) {
   const paramId = Number(req.params.id);
-  const record = await recordRepository.findOneBy({ id: paramId, owner: me });
+  const record = await findRecord(paramId);
   if (!record) {
     await renderRecord(res, null, "");
     return;
@@ -130,7 +134,7 @@ async function handlePlay(req: Request, res: Response) {
 async function handleRating(req: Request, res: Response) {
   const paramId = Number(req.params.id);
   const rating = Number(req.body.rating);
-  const record = await recordRepository.findOneBy({ id: paramId, owner: me });
+  const record = await findRecord(paramId);
   if (!record) {
     await renderRecord(res, null, "");
     return;
@@ -155,7 +159,7 @@ async function handleRating(req: Request, res: Response) {
 async function handleStatus(req: Request, res: Response) {
   const paramId = Number(req.params.id);
   const status = req.body.status;
-  const record = await recordRepository.findOneBy({ id: paramId, owner: me });
+  const record = await findRecord(paramId);
   if (!record) {
     await renderRecord(res, null, "");
     return;
@@ -176,15 +180,15 @@ async function handleStatus(req: Request, res: Response) {
 
 async function deleteRecord(req: Request, res: Response) {
   const paramId = Number(req.params.id);
-  const record = await recordRepository.findOneBy({ id: paramId, owner: me });
-  if (!record) {
+  const record = await findRecord(paramId);
+  if (!record || !record.game) {
     await renderCollection(res, "Game not found");
     return;
   }
 
   const shelves = await shelfRepository.find({ where: { owner: me } });
   for (const shelf of shelves) {
-    await shelfGameRepository.delete({ shelfId: shelf.id, gameId: record.gameId });
+    await shelfGameRepository.delete({ shelf: { id: shelf.id }, game: { id: record.game.id } });
   }
   await recordRepository.delete({ id: paramId });
 
@@ -205,13 +209,22 @@ async function handleAddToShelf(req: Request, res: Response) {
     return;
   }
 
-  const existing = await shelfGameRepository.findOneBy({ shelfId: shelfId, gameId: gameId });
+  const game = await gameRepository.findOneBy({ id: gameId });
+  if (!game) {
+    await renderShelves(res, "Game not found");
+    return;
+  }
+
+  const existing = await shelfGameRepository.findOneBy({ shelf: { id: shelfId }, game: { id: gameId } });
   if (existing) {
     await renderShelves(res, "Game is already on this shelf");
     return;
   }
 
-  const newShelfGame = shelfGameRepository.create({ shelfId: shelfId, gameId: gameId });
+  const newShelfGame = shelfGameRepository.create({
+    shelf: shelf,
+    game: game,
+  });
   await shelfGameRepository.save(newShelfGame);
 
   await renderShelves(res, "Game added to shelf");
@@ -241,28 +254,28 @@ async function handleAddShelf(req: Request, res: Response) {
 async function showShelf(req: Request, res: Response) {
   const paramId = Number(req.params.id);
   const shelf = await shelfRepository.findOneBy({ id: paramId, owner: me });
-  const shelfGames = await shelfGameRepository.find({ where: { shelfId: paramId } });
-  const games = await gameRepository.find();
+  const shelfGames = await shelfGameRepository.find({
+    where: { shelf: { id: paramId } },
+    relations: { game: true },
+  });
 
   res.render("collections/shelf", {
     shelf: shelf,
     shelfGames: shelfGames,
-    games: games,
-    getGameTitle: getGameTitle,
   });
 }
 
 async function showPublicShelf(req: Request, res: Response) {
   const paramId = Number(req.params.id);
   const shelf = await shelfRepository.findOneBy({ id: paramId, isPublic: true });
-  const shelfGames = await shelfGameRepository.find({ where: { shelfId: paramId } });
-  const games = await gameRepository.find();
+  const shelfGames = await shelfGameRepository.find({
+    where: { shelf: { id: paramId } },
+    relations: { game: true },
+  });
 
   res.render("collections/public-shelf", {
     shelf: shelf,
     shelfGames: shelfGames,
-    games: games,
-    getGameTitle: getGameTitle,
   });
 }
 
@@ -274,7 +287,7 @@ async function deleteShelf(req: Request, res: Response) {
     return;
   }
 
-  await shelfGameRepository.delete({ shelfId: paramId });
+  await shelfGameRepository.delete({ shelf: { id: paramId } });
   await shelfRepository.delete({ id: paramId });
 
   await renderShelves(res, "Shelf deleted");

@@ -50,8 +50,33 @@ async function getPublicShelf(req: Request, res: Response) {
   res.json(shelf);
 }
 
+async function addShelf(req: Request, res: Response) {
+  const name = req.body.name;
+  const isPublic = req.body.isPublic === true;
+  let description = req.body.description;
+  if (!description) {
+    description = "";
+  }
+
+  if (!name) {
+    res.status(400).json({ message: "Name is required" });
+    return;
+  }
+
+  const newShelf = shelfRepository.create({
+    owner: me,
+    name: name,
+    description: description,
+    isPublic: isPublic,
+  });
+  const savedShelf = await shelfRepository.save(newShelf);
+  console.log(`New shelf saved with id ${savedShelf.id}`);
+  res.status(201).json(savedShelf);
+}
+
 export {
     getAllShelves,
     getShelfById,
-    getPublicShelf
+    getPublicShelf,
+    addShelf
 }

@@ -7,6 +7,7 @@ import sessionApiRouter from "../src/routes/api/session.routes.js";
 import collectionRouter from "./routes/collection.routes.js";
 import collectionApiRouter from "./routes/api/collection.routes.js";
 import shelfApiRouter from "./routes/api/shelf.routes.js";
+import authApiRouter from "./routes/api/auth.routes.js";
 import wishlistRouter from "./routes/wishlist.routes.js";
 import { fileURLToPath } from "node:url";
 const __filename = fileURLToPath(import.meta.url);
@@ -45,6 +46,7 @@ AppDataSource.initialize()
     app.use("/api/sessions", sessionApiRouter);
     app.use("/api/collections", collectionApiRouter);
     app.use("/api/shelves", shelfApiRouter);
+    app.use("/api/auth", authApiRouter);
 
     app.get("/", (req: Request, res: Response) => {
       res.send("Hello! Welcome to my Express + TypeScript server");

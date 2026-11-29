@@ -13,13 +13,15 @@ const __dirname = path.dirname(__filename);
 import { AppDataSource } from "./data-source.js";
 
 import { seedGameSessions } from "./utils/sessionSeeder.js";
+import { seedGames } from "./utils/gameSeeder.js";
 const app = express();
 const PORT = 3000;
 
 AppDataSource.initialize()
   .then(async () => {
     console.log("Database connected");
-    seedGameSessions();
+    await seedGameSessions();
+    await seedGames();
 
     app.set("view engine", "ejs");
     app.set("views", path.join(__dirname, "views"));

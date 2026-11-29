@@ -12,6 +12,8 @@ import { CollectionRecord } from "./models/collections/CollectionRecord.js";
 import { Shelf } from "./models/collections/Shelf.js";
 import { ShelfGame } from "./models/collections/ShelfGame.js";
 
+import { Game } from "./models/Game.js";
+
 export const AppDataSource = new DataSource({
     type: "better-sqlite3",
     database: "database.sqlite",
@@ -24,6 +26,7 @@ export const AppDataSource = new DataSource({
         Participant,
         CollectionRecord,
         Shelf,
-        ShelfGame
+        ShelfGame,
+        Game
     ] // add wishlist & lending entities.
 });

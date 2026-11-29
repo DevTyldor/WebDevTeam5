@@ -19,7 +19,7 @@
         <form action="/collections/add-to-shelf" method="post">
             <select name="gameId">
                 <% records.forEach(record => { %>
-                    <option value="<%= record.gameId %>"><%= getGameTitle(record.gameId) %></option>
+                    <option value="<%= record.gameId %>"><%= getGameTitle(games, record.gameId) %></option>
                 <% }) %>
             </select>
 
@@ -50,7 +50,7 @@
         <ul>
             <% shelfGames.forEach(shelfGame => { %>
                 <% if (shelfGame.shelfId === shelf.id) { %>
-                    <li><%= getGameTitle(shelfGame.gameId) %></li>
+                    <li><%= getGameTitle(games, shelfGame.gameId) %></li>
                 <% } %>
             <% }) %>
         </ul>

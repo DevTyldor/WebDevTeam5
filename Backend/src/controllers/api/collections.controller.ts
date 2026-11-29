@@ -1,0 +1,223 @@
+import type { Request, Response } from "express";
+import { AppDataSource } from "../../data-source.js";
+import { CollectionRecord } from "../../models/collections/CollectionRecord.js";
+import { Shelf } from "../../models/collections/Shelf.js";
+import { ShelfGame } from "../../models/collections/ShelfGame.js";
+import { Game } from "../../models/Game.js";
+
+const recordRepository = AppDataSource.getRepository(CollectionRecord);
+const shelfRepository = AppDataSource.getRepository(Shelf);
+const shelfGameRepository = AppDataSource.getRepository(ShelfGame);
+const gameRepository = AppDataSource.getRepository(Game);
+
+const me = "Stefano";
+
+async function countInProgress() {
+  const inProgress = await recordRepository.find({
+    where: { owner: me, status: "In progress" },
+  });
+  return inProgress.length;
+}
+
+async function findRecord(id: number) {
+  const record = await recordRepository.findOne({
+    where: { id: id, owner: me },
+    relations: { game: true },
+  });
+  return record;
+}
+
+async function getAllRecords(req: Request, res: Response) {
+  const filters: any = { owner: me };
+  if (req.query.status) {
+    filters.status = req.query.status;
+  }
+
+  const records = await recordRepository.find({
+    where: filters,
+    relations: { game: true },
+  });
+  res.json(records);
+}
+
+async function getRecordById(req: Request, res: Response) {
+  const paramId = Number(req.params.id);
+  if (!paramId || isNaN(paramId)) {
+    res.status(400).json({ message: "Bad Request" });
+    return;
+  }
+
+  const record = await findRecord(paramId);
+  if (!record) {
+    res.status(404).json({ message: "Record not found" });
+    return;
+  }
+  res.json(record);
+}
+
+async function addRecord(req: Request, res: Response) {
+  const gameId = Number(req.body.gameId);
+  const status = req.body.status;
+  let note = req.body.note;
+  if (!note) {
+    note = "";
+  }
+
+  if (!gameId || isNaN(gameId)) {
+    res.status(400).json({ message: "Bad Request" });
+    return;
+  }
+
+  if (status !== "Not played yet" && status !== "In progress") {
+    res.status(400).json({ message: "Status must be Not played yet or In progress" });
+    return;
+  }
+
+  const game = await gameRepository.findOneBy({ id: gameId });
+  if (!game) {
+    res.status(404).json({ message: "Game not found" });
+    return;
+  }
+
+  const existing = await recordRepository.findOneBy({ owner: me, game: { id: gameId } });
+  if (existing) {
+    res.status(409).json({ message: "This game is already in your collection" });
+    return;
+  }
+
+  const inProgress = await countInProgress();
+  if (status === "In progress" && inProgress >= 3) {
+    res.status(409).json({ message: "You already have 3 games in progress" });
+    return;
+  }
+
+  const newRecord = recordRepository.create({
+    owner: me,
+    game: game,
+    status: status,
+    plays: 0,
+    rating: 0,
+    note: note,
+  });
+  const savedRecord = await recordRepository.save(newRecord);
+  console.log(`New record saved with id ${savedRecord.id}`);
+  res.status(201).json(savedRecord);
+}
+
+async function addPlay(req: Request, res: Response) {
+  const paramId = Number(req.params.id);
+  if (!paramId || isNaN(paramId)) {
+    res.status(400).json({ message: "Bad Request" });
+    return;
+  }
+
+  const record = await findRecord(paramId);
+  if (!record) {
+    res.status(404).json({ message: "Record not found" });
+    return;
+  }
+
+  record.plays = record.plays + 1;
+  if (record.plays === 1) {
+    record.status = "Played";
+  }
+  const savedRecord = await recordRepository.save(record);
+  res.json(savedRecord);
+}
+
+async function updateStatus(req: Request, res: Response) {
+  const paramId = Number(req.params.id);
+  const status = req.body.status;
+  if (!paramId || isNaN(paramId)) {
+    res.status(400).json({ message: "Bad Request" });
+    return;
+  }
+
+  if (status !== "Not played yet" && status !== "In progress" && status !== "Played") {
+    res.status(400).json({ message: "Status must be Not played yet, In progress or Played" });
+    return;
+  }
+
+  const record = await findRecord(paramId);
+  if (!record) {
+    res.status(404).json({ message: "Record not found" });
+    return;
+  }
+
+  if (status === "Played" && record.plays === 0) {
+    res.status(400).json({ message: "Add a play first" });
+    return;
+  }
+
+  const inProgress = await countInProgress();
+  const alreadyInProgress = record.status === "In progress";
+  if (status === "In progress" && !alreadyInProgress && inProgress >= 3) {
+    res.status(409).json({ message: "You already have 3 games in progress" });
+    return;
+  }
+
+  record.status = status;
+  const savedRecord = await recordRepository.save(record);
+  res.json(savedRecord);
+}
+
+async function updateRating(req: Request, res: Response) {
+  const paramId = Number(req.params.id);
+  const rating = Number(req.body.rating);
+  if (!paramId || isNaN(paramId)) {
+    res.status(400).json({ message: "Bad Request" });
+    return;
+  }
+
+  if (isNaN(rating) || rating < 1 || rating > 5) {
+    res.status(400).json({ message: "Rating must be between 1 and 5" });
+    return;
+  }
+
+  const record = await findRecord(paramId);
+  if (!record) {
+    res.status(404).json({ message: "Record not found" });
+    return;
+  }
+
+  if (record.status !== "Played") {
+    res.status(400).json({ message: "You can only rate a played game" });
+    return;
+  }
+
+  record.rating = rating;
+  const savedRecord = await recordRepository.save(record);
+  res.json(savedRecord);
+}
+
+async function deleteRecord(req: Request, res: Response) {
+  const paramId = Number(req.params.id);
+  if (!paramId || isNaN(paramId)) {
+    res.status(400).json({ message: "Bad Request" });
+    return;
+  }
+
+  const record = await findRecord(paramId);
+  if (!record || !record.game) {
+    res.status(404).json({ message: "Record not found" });
+    return;
+  }
+
+  const shelves = await shelfRepository.find({ where: { owner: me } });
+  for (const shelf of shelves) {
+    await shelfGameRepository.delete({ shelf: { id: shelf.id }, game: { id: record.game.id } });
+  }
+  await recordRepository.delete({ id: paramId });
+
+  res.json({ message: "Game removed from collection" });
+}
+
+export {
+    getAllRecords,
+    getRecordById,
+    addRecord,
+    addPlay,
+    updateStatus,
+    updateRating,
+    deleteRecord
+}

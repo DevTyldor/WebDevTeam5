@@ -3,11 +3,12 @@ import { AppDataSource } from "../data-source.js";
 import { CollectionRecord } from "../models/collections/CollectionRecord.js";
 import { Shelf } from "../models/collections/Shelf.js";
 import { ShelfGame } from "../models/collections/ShelfGame.js";
-import { getAllGames, getGameTitle } from "../models/collections/Game.js";
+import { Game } from "../models/Game.js";
 
 const recordRepository = AppDataSource.getRepository(CollectionRecord);
 const shelfRepository = AppDataSource.getRepository(Shelf);
 const shelfGameRepository = AppDataSource.getRepository(ShelfGame);
+const gameRepository = AppDataSource.getRepository(Game);
 
 const me = "Stefano";
 
@@ -18,10 +19,20 @@ async function countInProgress() {
   return inProgress.length;
 }
 
+function getGameTitle(games: Game[], id: number) {
+  const game = games.find(game => game.id === id);
+  if (game) {
+    return game.title;
+  }
+  return "";
+}
+
 async function renderCollection(res: Response, message: string) {
   const records = await recordRepository.find({ where: { owner: me } });
+  const games = await gameRepository.find();
   res.render("collections/collection", {
     records: records,
+    games: games,
     getGameTitle: getGameTitle,
     message: message,
   });
@@ -31,18 +42,22 @@ async function renderShelves(res: Response, message: string) {
   const shelves = await shelfRepository.find({ where: { owner: me } });
   const records = await recordRepository.find({ where: { owner: me } });
   const shelfGames = await shelfGameRepository.find();
+  const games = await gameRepository.find();
   res.render("collections/shelves", {
     shelves: shelves,
     records: records,
     shelfGames: shelfGames,
+    games: games,
     getGameTitle: getGameTitle,
     message: message,
   });
 }
 
-function renderRecord(res: Response, record: CollectionRecord | null, message: string) {
+async function renderRecord(res: Response, record: CollectionRecord | null, message: string) {
+  const games = await gameRepository.find();
   res.render("collections/record", {
     record: record,
+    games: games,
     getGameTitle: getGameTitle,
     message: message,
   });
@@ -52,8 +67,8 @@ async function showCollection(req: Request, res: Response) {
   await renderCollection(res, "");
 }
 
-function showAddGamePage(req: Request, res: Response) {
-  const games = getAllGames();
+async function showAddGamePage(req: Request, res: Response) {
+  const games = await gameRepository.find();
   res.render("collections/add-game", { games: games });
 }
 
@@ -61,7 +76,7 @@ async function handleAddGame(req: Request, res: Response) {
   const gameId = Number(req.body.gameId);
   const status = req.body.status;
   const note = req.body.note;
-  const games = getAllGames();
+  const games = await gameRepository.find();
 
   const existing = await recordRepository.findOneBy({ owner: me, gameId: gameId });
   if (existing) {
@@ -92,14 +107,14 @@ async function handleAddGame(req: Request, res: Response) {
 async function showRecord(req: Request, res: Response) {
   const paramId = Number(req.params.id);
   const record = await recordRepository.findOneBy({ id: paramId, owner: me });
-  renderRecord(res, record, "");
+  await renderRecord(res, record, "");
 }
 
 async function handlePlay(req: Request, res: Response) {
   const paramId = Number(req.params.id);
   const record = await recordRepository.findOneBy({ id: paramId, owner: me });
   if (!record) {
-    renderRecord(res, null, "");
+    await renderRecord(res, null, "");
     return;
   }
 
@@ -109,7 +124,7 @@ async function handlePlay(req: Request, res: Response) {
   }
   await recordRepository.save(record);
 
-  renderRecord(res, record, "Play added");
+  await renderRecord(res, record, "Play added");
 }
 
 async function handleRating(req: Request, res: Response) {
@@ -117,24 +132,24 @@ async function handleRating(req: Request, res: Response) {
   const rating = Number(req.body.rating);
   const record = await recordRepository.findOneBy({ id: paramId, owner: me });
   if (!record) {
-    renderRecord(res, null, "");
+    await renderRecord(res, null, "");
     return;
   }
 
   if (record.status !== "Played") {
-    renderRecord(res, record, "You can only rate a played game");
+    await renderRecord(res, record, "You can only rate a played game");
     return;
   }
 
   if (rating < 1 || rating > 5) {
-    renderRecord(res, record, "Rating must be between 1 and 5");
+    await renderRecord(res, record, "Rating must be between 1 and 5");
     return;
   }
 
   record.rating = rating;
   await recordRepository.save(record);
 
-  renderRecord(res, record, "Rating saved");
+  await renderRecord(res, record, "Rating saved");
 }
 
 async function handleStatus(req: Request, res: Response) {
@@ -142,21 +157,21 @@ async function handleStatus(req: Request, res: Response) {
   const status = req.body.status;
   const record = await recordRepository.findOneBy({ id: paramId, owner: me });
   if (!record) {
-    renderRecord(res, null, "");
+    await renderRecord(res, null, "");
     return;
   }
 
   const inProgress = await countInProgress();
   const alreadyInProgress = record.status === "In progress";
   if (status === "In progress" && !alreadyInProgress && inProgress >= 3) {
-    renderRecord(res, record, "You already have 3 games in progress");
+    await renderRecord(res, record, "You already have 3 games in progress");
     return;
   }
 
   record.status = status;
   await recordRepository.save(record);
 
-  renderRecord(res, record, "Status changed");
+  await renderRecord(res, record, "Status changed");
 }
 
 async function deleteRecord(req: Request, res: Response) {
@@ -227,10 +242,12 @@ async function showShelf(req: Request, res: Response) {
   const paramId = Number(req.params.id);
   const shelf = await shelfRepository.findOneBy({ id: paramId, owner: me });
   const shelfGames = await shelfGameRepository.find({ where: { shelfId: paramId } });
+  const games = await gameRepository.find();
 
   res.render("collections/shelf", {
     shelf: shelf,
     shelfGames: shelfGames,
+    games: games,
     getGameTitle: getGameTitle,
   });
 }
@@ -239,10 +256,12 @@ async function showPublicShelf(req: Request, res: Response) {
   const paramId = Number(req.params.id);
   const shelf = await shelfRepository.findOneBy({ id: paramId, isPublic: true });
   const shelfGames = await shelfGameRepository.find({ where: { shelfId: paramId } });
+  const games = await gameRepository.find();
 
   res.render("collections/public-shelf", {
     shelf: shelf,
     shelfGames: shelfGames,
+    games: games,
     getGameTitle: getGameTitle,
   });
 }

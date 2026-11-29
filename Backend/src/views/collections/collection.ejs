@@ -21,7 +21,7 @@
 
     <% records.forEach(record => { %>
       <div style="border: 1px solid black; padding: 0.4rem;">
-        <strong><a href="/collections/record/<%= record.id %>"><%= getGameTitle(record.gameId) %></a></strong><br>
+        <strong><a href="/collections/record/<%= record.id %>"><%= getGameTitle(games, record.gameId) %></a></strong><br>
         Status: <%= record.status %><br>
         Plays: <%= record.plays %><br>
         Rating: <%= record.rating %><br>

@@ -13,7 +13,7 @@
 
         <ul>
             <% shelfGames.forEach(shelfGame => { %>
-                <li><%= getGameTitle(shelfGame.gameId) %></li>
+                <li><%= getGameTitle(games, shelfGame.gameId) %></li>
             <% }) %>
         </ul>
 

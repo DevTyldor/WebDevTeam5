@@ -27,24 +27,13 @@ async function findRecord(id: number) {
   return record;
 }
 
-function getGameTitle(games: Game[], id: number) {
-  const game = games.find(game => game.id === id);
-  if (game) {
-    return game.title;
-  }
-  return "";
-}
-
 async function renderCollection(res: Response, message: string) {
   const records = await recordRepository.find({
     where: { owner: me },
     relations: { game: true },
   });
-  const games = await gameRepository.find();
   res.render("collections/collection", {
     records: records,
-    games: games,
-    getGameTitle: getGameTitle,
     message: message,
   });
 }
@@ -58,22 +47,16 @@ async function renderShelves(res: Response, message: string) {
     where: { owner: me },
     relations: { game: true },
   });
-  const games = await gameRepository.find();
   res.render("collections/shelves", {
     shelves: shelves,
     records: records,
-    games: games,
-    getGameTitle: getGameTitle,
     message: message,
   });
 }
 
 async function renderRecord(res: Response, record: CollectionRecord | null, message: string) {
-  const games = await gameRepository.find();
   res.render("collections/record", {
     record: record,
-    games: games,
-    getGameTitle: getGameTitle,
     message: message,
   });
 }
@@ -238,7 +221,10 @@ async function handleAddToShelf(req: Request, res: Response) {
     return;
   }
 
-  const newShelfGame = new ShelfGame(shelf, game);
+  const newShelfGame = shelfGameRepository.create({
+    shelf: shelf,
+    game: game,
+  });
   await shelfGameRepository.save(newShelfGame);
 
   await renderShelves(res, "Game added to shelf");

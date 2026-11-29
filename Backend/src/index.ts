@@ -1,3 +1,4 @@
+import "dotenv/config";
 import "reflect-metadata";
 import express from "express";
 import path from "node:path";
@@ -7,6 +8,7 @@ import sessionApiRouter from "../src/routes/api/session.routes.js";
 import collectionRouter from "./routes/collection.routes.js";
 import collectionApiRouter from "./routes/api/collection.routes.js";
 import shelfApiRouter from "./routes/api/shelf.routes.js";
+import authApiRouter from "./routes/api/auth.routes.js";
 import wishlistRouter from "./routes/wishlist.routes.js";
 import { fileURLToPath } from "node:url";
 const __filename = fileURLToPath(import.meta.url);
@@ -16,6 +18,7 @@ import { AppDataSource } from "./data-source.js";
 
 import { seedGameSessions } from "./utils/sessionSeeder.js";
 import { seedGames } from "./utils/gameSeeder.js";
+import { seedUsers } from "./utils/userSeeder.js";
 const app = express();
 const PORT = 3000;
 
@@ -24,6 +27,7 @@ AppDataSource.initialize()
     console.log("Database connected");
     await seedGameSessions();
     await seedGames();
+    await seedUsers();
 
     app.set("view engine", "ejs");
     app.set("views", path.join(__dirname, "views"));
@@ -43,6 +47,7 @@ AppDataSource.initialize()
     app.use("/api/sessions", sessionApiRouter);
     app.use("/api/collections", collectionApiRouter);
     app.use("/api/shelves", shelfApiRouter);
+    app.use("/api/auth", authApiRouter);
 
     app.get("/", (req: Request, res: Response) => {
       res.send("Hello! Welcome to my Express + TypeScript server");

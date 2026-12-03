@@ -5,6 +5,7 @@ import { Shelf } from "../../models/collections/Shelf.js";
 import { ShelfGame } from "../../models/collections/ShelfGame.js";
 import { Game } from "../../models/Game.js";
 import { User } from "../../models/User.js";
+import { validateCreateRecord, type CreateRecordDto, type RecordResponseDto } from "../../dtos/collection.dto.js";
 
 const recordRepository = AppDataSource.getRepository(CollectionRecord);
 const shelfRepository = AppDataSource.getRepository(Shelf);
@@ -22,9 +23,31 @@ async function countInProgress(userId: number) {
 async function findRecord(id: number, userId: number) {
   const record = await recordRepository.findOne({
     where: { id: id, owner: { id: userId } },
-    relations: { game: true },
+    relations: { game: true, owner: true },
   });
   return record;
+}
+
+
+// helper functie die een record uit de database om zet naar de RecordResponseDto
+// Zo sturen we van de owner alleen id en naam terug en nooit de password hash
+function toRecordResponse(record: CollectionRecord) {
+  const response: RecordResponseDto = {
+    id: record.id,
+    owner: {
+      id: record.owner?.id || 0,
+      name: record.owner?.name || "",
+    },
+    game: {
+      id: record.game?.id || 0,
+      title: record.game?.title || "",
+    },
+    status: record.status,
+    plays: record.plays,
+    rating: record.rating,
+    note: record.note,
+  };
+  return response;
 }
 
 async function getAllRecords(req: Request, res: Response) {
@@ -36,9 +59,11 @@ async function getAllRecords(req: Request, res: Response) {
 
   const records = await recordRepository.find({
     where: filters,
-    relations: { game: true },
+    relations: { game: true, owner: true },
   });
-  res.json(records);
+
+  const response: RecordResponseDto[] = records.map((record) => toRecordResponse(record));
+  res.json(response);
 }
 
 async function getRecordById(req: Request, res: Response) {
@@ -54,26 +79,23 @@ async function getRecordById(req: Request, res: Response) {
     res.status(404).json({ message: "Record not found" });
     return;
   }
-  res.json(record);
+  res.json(toRecordResponse(record));
 }
 
 async function addRecord(req: Request, res: Response) {
   const userId = Number(req.user?.id);
-  const gameId = Number(req.body.gameId);
-  const status = req.body.status;
-  let note = req.body.note;
+  const validation = validateCreateRecord(req.body);
+  if (!validation.isValid) {
+    res.status(400).json({ errors: validation.errors });
+    return;
+  }
+
+  const dto: CreateRecordDto = req.body;
+  const gameId = dto.gameId;
+  const status = dto.status;
+  let note = dto.note;
   if (!note) {
     note = "";
-  }
-
-  if (!gameId || isNaN(gameId)) {
-    res.status(400).json({ message: "Bad Request" });
-    return;
-  }
-
-  if (status !== "Not played yet" && status !== "In progress") {
-    res.status(400).json({ message: "Status must be Not played yet or In progress" });
-    return;
   }
 
   const game = await gameRepository.findOneBy({ id: gameId });
@@ -110,14 +132,7 @@ async function addRecord(req: Request, res: Response) {
   });
   const savedRecord = await recordRepository.save(newRecord);
   console.log(`New record saved with id ${savedRecord.id}`);
-  res.status(201).json({
-    id: savedRecord.id,
-    game: savedRecord.game,
-    status: savedRecord.status,
-    plays: savedRecord.plays,
-    rating: savedRecord.rating,
-    note: savedRecord.note,
-  });
+  res.status(201).json(toRecordResponse(savedRecord));
 }
 
 async function addPlay(req: Request, res: Response) {
@@ -139,7 +154,7 @@ async function addPlay(req: Request, res: Response) {
     record.status = "Played";
   }
   const savedRecord = await recordRepository.save(record);
-  res.json(savedRecord);
+  res.json(toRecordResponse(savedRecord));
 }
 
 async function updateStatus(req: Request, res: Response) {
@@ -176,7 +191,7 @@ async function updateStatus(req: Request, res: Response) {
 
   record.status = status;
   const savedRecord = await recordRepository.save(record);
-  res.json(savedRecord);
+  res.json(toRecordResponse(savedRecord));
 }
 
 async function updateRating(req: Request, res: Response) {
@@ -206,7 +221,7 @@ async function updateRating(req: Request, res: Response) {
 
   record.rating = rating;
   const savedRecord = await recordRepository.save(record);
-  res.json(savedRecord);
+  res.json(toRecordResponse(savedRecord));
 }
 
 async function deleteRecord(req: Request, res: Response) {

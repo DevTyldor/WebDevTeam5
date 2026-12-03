@@ -5,7 +5,7 @@ import { Shelf } from "../../models/collections/Shelf.js";
 import { ShelfGame } from "../../models/collections/ShelfGame.js";
 import { Game } from "../../models/Game.js";
 import { User } from "../../models/User.js";
-import { validateCreateRecord, type CreateRecordDto, type RecordResponseDto } from "../../dtos/collection.dto.js";
+import { validateCreateRecord, validateUpdateRecord, type CreateRecordDto, type UpdateRecordDto, type RecordResponseDto } from "../../dtos/collection.dto.js";
 
 const recordRepository = AppDataSource.getRepository(CollectionRecord);
 const shelfRepository = AppDataSource.getRepository(Shelf);
@@ -157,17 +157,17 @@ async function addPlay(req: Request, res: Response) {
   res.json(toRecordResponse(savedRecord));
 }
 
-async function updateStatus(req: Request, res: Response) {
+async function updateRecord(req: Request, res: Response) {
   const userId = Number(req.user?.id);
-  const paramId = Number(req.params.id);
-  const status = req.body.status;
-  if (!paramId || isNaN(paramId)) {
-    res.status(400).json({ message: "Bad Request" });
+  const validation = validateUpdateRecord(req.body);
+  if (!validation.isValid) {
+    res.status(400).json({ errors: validation.errors });
     return;
   }
 
-  if (status !== "Not played yet" && status !== "In progress" && status !== "Played") {
-    res.status(400).json({ message: "Status must be Not played yet, In progress or Played" });
+  const paramId = Number(req.params.id);
+  if (!paramId || isNaN(paramId)) {
+    res.status(400).json({ message: "Bad Request" });
     return;
   }
 
@@ -177,49 +177,33 @@ async function updateStatus(req: Request, res: Response) {
     return;
   }
 
-  if (status === "Played" && record.plays === 0) {
-    res.status(400).json({ message: "Add a play first" });
-    return;
+  const dto: UpdateRecordDto = req.body;
+
+  if (dto.status !== undefined) {
+    if (dto.status === "Played" && record.plays === 0) {
+      res.status(400).json({ message: "Add a play first" });
+      return;
+    }
+
+    const inProgress = await countInProgress(userId);
+    const alreadyInProgress = record.status === "In progress";
+    if (dto.status === "In progress" && !alreadyInProgress && inProgress >= 3) {
+      res.status(409).json({ message: "You already have 3 games in progress" });
+      return;
+    }
+
+    record.status = dto.status;
   }
 
-  const inProgress = await countInProgress(userId);
-  const alreadyInProgress = record.status === "In progress";
-  if (status === "In progress" && !alreadyInProgress && inProgress >= 3) {
-    res.status(409).json({ message: "You already have 3 games in progress" });
-    return;
+  if (dto.rating !== undefined) {
+    if (record.status !== "Played") {
+      res.status(400).json({ message: "You can only rate a played game" });
+      return;
+    }
+
+    record.rating = dto.rating;
   }
 
-  record.status = status;
-  const savedRecord = await recordRepository.save(record);
-  res.json(toRecordResponse(savedRecord));
-}
-
-async function updateRating(req: Request, res: Response) {
-  const userId = Number(req.user?.id);
-  const paramId = Number(req.params.id);
-  const rating = Number(req.body.rating);
-  if (!paramId || isNaN(paramId)) {
-    res.status(400).json({ message: "Bad Request" });
-    return;
-  }
-
-  if (isNaN(rating) || rating < 1 || rating > 5) {
-    res.status(400).json({ message: "Rating must be between 1 and 5" });
-    return;
-  }
-
-  const record = await findRecord(paramId, userId);
-  if (!record) {
-    res.status(404).json({ message: "Record not found" });
-    return;
-  }
-
-  if (record.status !== "Played") {
-    res.status(400).json({ message: "You can only rate a played game" });
-    return;
-  }
-
-  record.rating = rating;
   const savedRecord = await recordRepository.save(record);
   res.json(toRecordResponse(savedRecord));
 }
@@ -244,7 +228,7 @@ async function deleteRecord(req: Request, res: Response) {
   }
   await recordRepository.delete({ id: paramId });
 
-  res.json({ message: "Game removed from collection" });
+  res.status(204).send();
 }
 
 export {
@@ -252,7 +236,6 @@ export {
     getRecordById,
     addRecord,
     addPlay,
-    updateStatus,
-    updateRating,
+    updateRecord,
     deleteRecord
 }

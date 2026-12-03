@@ -191,7 +191,7 @@ async function deleteShelf(req: Request, res: Response) {
   await shelfGameRepository.delete({ shelf: { id: paramId } });
   await shelfRepository.delete({ id: paramId });
 
-  res.json({ message: "Shelf deleted" });
+  res.status(204).send();
 }
 
 export {

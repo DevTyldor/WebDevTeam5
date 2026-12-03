@@ -11,6 +11,6 @@ router.get("/:id", getShelfById);
 router.get("/public/:id", getPublicShelf);
 router.post("/", addShelf);
 router.post("/:id/games", addGameToShelf);
-router.post("/:id/delete", deleteShelf);
+router.delete("/:id", deleteShelf);
 
 export default router;

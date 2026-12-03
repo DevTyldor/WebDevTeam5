@@ -4,6 +4,11 @@ export interface CreateRecordDto {
   note?: string;
 }
 
+export interface UpdateRecordDto {
+  status?: string;
+  rating?: number;
+}
+
 export interface RecordResponseDto {
   id: number;
   owner: {
@@ -33,6 +38,29 @@ export function validateCreateRecord(dto: any): { isValid: boolean; errors: stri
 
   if (dto.note !== undefined && typeof dto.note !== "string") {
     errors.push("Note must be a string");
+  }
+
+  return {
+    isValid: errors.length === 0,
+    errors: errors,
+  };
+}
+
+export function validateUpdateRecord(dto: any): { isValid: boolean; errors: string[] } {
+  const errors: string[] = [];
+
+  if (dto.status !== undefined) {
+    if (dto.status !== "Not played yet" && dto.status !== "In progress" && dto.status !== "Played") {
+      errors.push("Status must be Not played yet, In progress or Played");
+    }
+  }
+
+  if (dto.rating !== undefined) {
+    if (typeof dto.rating !== "number") {
+      errors.push("Rating must be a number");
+    } else if (dto.rating < 1 || dto.rating > 5) {
+      errors.push("Rating must be between 1 and 5");
+    }
   }
 
   return {

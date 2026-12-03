@@ -22,6 +22,11 @@ import { seedUsers } from "./utils/userSeeder.js";
 const app = express();
 const PORT = 3000;
 
+if (!process.env.JWT_SECRET) {
+  console.error("JWT_SECRET is not set in .env file"); // zou eigenlijk niet moeten gebeuren maar je weet nooit
+  process.exit(1);
+}
+
 AppDataSource.initialize()
   .then(async () => {
     console.log("Database connected");

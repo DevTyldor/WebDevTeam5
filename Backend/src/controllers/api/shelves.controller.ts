@@ -10,17 +10,17 @@ const shelfGameRepository = AppDataSource.getRepository(ShelfGame);
 const recordRepository = AppDataSource.getRepository(CollectionRecord);
 const userRepository = AppDataSource.getRepository(User);
 
-const myEmail = "member@test.com";
-
 async function getAllShelves(req: Request, res: Response) {
+  const userId = Number(req.user?.id);
   const shelves = await shelfRepository.find({
-    where: { owner: { email: myEmail } },
+    where: { owner: { id: userId } },
     relations: { shelfGames: { game: true } },
   });
   res.json(shelves);
 }
 
 async function getShelfById(req: Request, res: Response) {
+  const userId = Number(req.user?.id);
   const paramId = Number(req.params.id);
   if (!paramId || isNaN(paramId)) {
     res.status(400).json({ message: "Bad Request" });
@@ -28,7 +28,7 @@ async function getShelfById(req: Request, res: Response) {
   }
 
   const shelf = await shelfRepository.findOne({
-    where: { id: paramId, owner: { email: myEmail } },
+    where: { id: paramId, owner: { id: userId } },
     relations: { shelfGames: { game: true } },
   });
   if (!shelf) {
@@ -57,6 +57,7 @@ async function getPublicShelf(req: Request, res: Response) {
 }
 
 async function addShelf(req: Request, res: Response) {
+  const userId = Number(req.user?.id);
   const name = req.body.name;
   const isPublic = req.body.isPublic === true;
   let description = req.body.description;
@@ -69,7 +70,7 @@ async function addShelf(req: Request, res: Response) {
     return;
   }
 
-  const owner = await userRepository.findOneBy({ email: myEmail });
+  const owner = await userRepository.findOneBy({ id: userId });
   if (!owner) {
     res.status(404).json({ message: "User not found" });
     return;
@@ -92,6 +93,7 @@ async function addShelf(req: Request, res: Response) {
 }
 
 async function addGameToShelf(req: Request, res: Response) {
+  const userId = Number(req.user?.id);
   const paramId = Number(req.params.id);
   const gameId = Number(req.body.gameId);
   if (!paramId || isNaN(paramId) || !gameId || isNaN(gameId)) {
@@ -99,14 +101,14 @@ async function addGameToShelf(req: Request, res: Response) {
     return;
   }
 
-  const shelf = await shelfRepository.findOneBy({ id: paramId, owner: { email: myEmail } });
+  const shelf = await shelfRepository.findOneBy({ id: paramId, owner: { id: userId } });
   if (!shelf) {
     res.status(404).json({ message: "Shelf not found" });
     return;
   }
 
   const record = await recordRepository.findOne({
-    where: { owner: { email: myEmail }, game: { id: gameId } },
+    where: { owner: { id: userId }, game: { id: gameId } },
     relations: { game: true },
   });
   if (!record || !record.game) {
@@ -129,13 +131,14 @@ async function addGameToShelf(req: Request, res: Response) {
 }
 
 async function deleteShelf(req: Request, res: Response) {
+  const userId = Number(req.user?.id);
   const paramId = Number(req.params.id);
   if (!paramId || isNaN(paramId)) {
     res.status(400).json({ message: "Bad Request" });
     return;
   }
 
-  const shelf = await shelfRepository.findOneBy({ id: paramId, owner: { email: myEmail } });
+  const shelf = await shelfRepository.findOneBy({ id: paramId, owner: { id: userId } });
   if (!shelf) {
     res.status(404).json({ message: "Shelf not found" });
     return;

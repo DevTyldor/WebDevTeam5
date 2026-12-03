@@ -12,25 +12,24 @@ const shelfGameRepository = AppDataSource.getRepository(ShelfGame);
 const gameRepository = AppDataSource.getRepository(Game);
 const userRepository = AppDataSource.getRepository(User);
 
-const myEmail = "member@test.com";
-
-async function countInProgress() {
+async function countInProgress(userId: number) {
   const inProgress = await recordRepository.find({
-    where: { owner: { email: myEmail }, status: "In progress" },
+    where: { owner: { id: userId }, status: "In progress" },
   });
   return inProgress.length;
 }
 
-async function findRecord(id: number) {
+async function findRecord(id: number, userId: number) {
   const record = await recordRepository.findOne({
-    where: { id: id, owner: { email: myEmail } },
+    where: { id: id, owner: { id: userId } },
     relations: { game: true },
   });
   return record;
 }
 
 async function getAllRecords(req: Request, res: Response) {
-  const filters: any = { owner: { email: myEmail } };
+  const userId = Number(req.user?.id);
+  const filters: any = { owner: { id: userId } };
   if (req.query.status) {
     filters.status = req.query.status;
   }
@@ -43,13 +42,14 @@ async function getAllRecords(req: Request, res: Response) {
 }
 
 async function getRecordById(req: Request, res: Response) {
+  const userId = Number(req.user?.id);
   const paramId = Number(req.params.id);
   if (!paramId || isNaN(paramId)) {
     res.status(400).json({ message: "Bad Request" });
     return;
   }
 
-  const record = await findRecord(paramId);
+  const record = await findRecord(paramId, userId);
   if (!record) {
     res.status(404).json({ message: "Record not found" });
     return;
@@ -58,6 +58,7 @@ async function getRecordById(req: Request, res: Response) {
 }
 
 async function addRecord(req: Request, res: Response) {
+  const userId = Number(req.user?.id);
   const gameId = Number(req.body.gameId);
   const status = req.body.status;
   let note = req.body.note;
@@ -81,19 +82,19 @@ async function addRecord(req: Request, res: Response) {
     return;
   }
 
-  const existing = await recordRepository.findOneBy({ owner: { email: myEmail }, game: { id: gameId } });
+  const existing = await recordRepository.findOneBy({ owner: { id: userId }, game: { id: gameId } });
   if (existing) {
     res.status(409).json({ message: "This game is already in your collection" });
     return;
   }
 
-  const inProgress = await countInProgress();
+  const inProgress = await countInProgress(userId);
   if (status === "In progress" && inProgress >= 3) {
     res.status(409).json({ message: "You already have 3 games in progress" });
     return;
   }
 
-  const owner = await userRepository.findOneBy({ email: myEmail });
+  const owner = await userRepository.findOneBy({ id: userId });
   if (!owner) {
     res.status(404).json({ message: "User not found" });
     return;
@@ -120,13 +121,14 @@ async function addRecord(req: Request, res: Response) {
 }
 
 async function addPlay(req: Request, res: Response) {
+  const userId = Number(req.user?.id);
   const paramId = Number(req.params.id);
   if (!paramId || isNaN(paramId)) {
     res.status(400).json({ message: "Bad Request" });
     return;
   }
 
-  const record = await findRecord(paramId);
+  const record = await findRecord(paramId, userId);
   if (!record) {
     res.status(404).json({ message: "Record not found" });
     return;
@@ -141,6 +143,7 @@ async function addPlay(req: Request, res: Response) {
 }
 
 async function updateStatus(req: Request, res: Response) {
+  const userId = Number(req.user?.id);
   const paramId = Number(req.params.id);
   const status = req.body.status;
   if (!paramId || isNaN(paramId)) {
@@ -153,7 +156,7 @@ async function updateStatus(req: Request, res: Response) {
     return;
   }
 
-  const record = await findRecord(paramId);
+  const record = await findRecord(paramId, userId);
   if (!record) {
     res.status(404).json({ message: "Record not found" });
     return;
@@ -164,7 +167,7 @@ async function updateStatus(req: Request, res: Response) {
     return;
   }
 
-  const inProgress = await countInProgress();
+  const inProgress = await countInProgress(userId);
   const alreadyInProgress = record.status === "In progress";
   if (status === "In progress" && !alreadyInProgress && inProgress >= 3) {
     res.status(409).json({ message: "You already have 3 games in progress" });
@@ -177,6 +180,7 @@ async function updateStatus(req: Request, res: Response) {
 }
 
 async function updateRating(req: Request, res: Response) {
+  const userId = Number(req.user?.id);
   const paramId = Number(req.params.id);
   const rating = Number(req.body.rating);
   if (!paramId || isNaN(paramId)) {
@@ -189,7 +193,7 @@ async function updateRating(req: Request, res: Response) {
     return;
   }
 
-  const record = await findRecord(paramId);
+  const record = await findRecord(paramId, userId);
   if (!record) {
     res.status(404).json({ message: "Record not found" });
     return;
@@ -206,19 +210,20 @@ async function updateRating(req: Request, res: Response) {
 }
 
 async function deleteRecord(req: Request, res: Response) {
+  const userId = Number(req.user?.id);
   const paramId = Number(req.params.id);
   if (!paramId || isNaN(paramId)) {
     res.status(400).json({ message: "Bad Request" });
     return;
   }
 
-  const record = await findRecord(paramId);
+  const record = await findRecord(paramId, userId);
   if (!record || !record.game) {
     res.status(404).json({ message: "Record not found" });
     return;
   }
 
-  const shelves = await shelfRepository.find({ where: { owner: { email: myEmail } } });
+  const shelves = await shelfRepository.find({ where: { owner: { id: userId } } });
   for (const shelf of shelves) {
     await shelfGameRepository.delete({ shelf: { id: shelf.id }, game: { id: record.game.id } });
   }

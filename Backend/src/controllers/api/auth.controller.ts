@@ -3,17 +3,20 @@ import { AppDataSource } from "../../data-source.js";
 import { User } from "../../models/User.js";
 import { hashPassword, comparePasswords } from "../../utils/password.js";
 import jwt from "jsonwebtoken";
+import { validateCreateUser, validateLoginUser, type CreateUserDto, type LoginUserDto, type UserResponseDto } from "../../dtos/user.dto.js";
 
 const userRepository = AppDataSource.getRepository(User);
 
 async function loginUser(req: Request, res: Response) {
-  const email = req.body.email;
-  const plaintextPassword = req.body.password;
-
-  if (!email || !plaintextPassword) {
-    res.status(400).json({ message: "Email and password are required" });
+  const validation = validateLoginUser(req.body);
+  if (!validation.isValid) {
+    res.status(400).json({ errors: validation.errors });
     return;
   }
+
+  const dto: LoginUserDto = req.body;
+  const email = dto.email;
+  const plaintextPassword = dto.password;
 
   const user = await userRepository.findOneBy({ email: email });
   if (!user) {
@@ -36,50 +39,53 @@ async function loginUser(req: Request, res: Response) {
     { expiresIn: "1h" },
   );
 
+  const response: UserResponseDto = {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+  };
+
   res.json({
     token: token,
-    user: {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-    },
+    user: response,
   });
 }
 
 async function createNewUser(req: Request, res: Response) {
-  const name = req.body.name;
-  const email = req.body.email;
-  const password = req.body.password;
-
-  if (!name || !email || !password) {
-    res.status(400).json({ message: "All fields are required" });
+  const validation = validateCreateUser(req.body);
+  if (!validation.isValid) {
+    res.status(400).json({ errors: validation.errors });
     return;
   }
 
-  const existingUser = await userRepository.findOneBy({ email: email });
+  const dto: CreateUserDto = req.body;
+
+  const existingUser = await userRepository.findOneBy({ email: dto.email });
   if (existingUser) {
     res.status(400).json({ message: "User already exists" });
     return;
   }
 
-  const hashedPassword = await hashPassword(password);
+  const hashedPassword = await hashPassword(dto.password);
 
   const newUser = userRepository.create({
-    name: name,
-    email: email,
+    name: dto.name,
+    email: dto.email,
     password_hash: hashedPassword,
     role: "member",
   });
   const savedUser = await userRepository.save(newUser);
   console.log(`New user saved with id ${savedUser.id}`);
 
-  res.status(201).json({
+  const response: UserResponseDto = {
     id: savedUser.id,
     name: savedUser.name,
     email: savedUser.email,
     role: savedUser.role,
-  });
+  };
+
+  res.status(201).json(response);
 }
 
 export {

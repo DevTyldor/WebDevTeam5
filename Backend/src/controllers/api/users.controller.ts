@@ -1,14 +1,21 @@
 import type { Request, Response } from "express";
 import { AppDataSource } from "../../data-source.js";
 import { User } from "../../models/User.js";
+import { validateUpdateUser, type UpdateUserDto, type UserResponseDto } from "../../dtos/user.dto.js";
 
 const userRepository = AppDataSource.getRepository(User);
 
 async function getAllUsers(req: Request, res: Response) {
-  const users = await userRepository.find({
-    select: { id: true, name: true, email: true, role: true },
-  });
-  res.json(users);
+  const users = await userRepository.find();
+
+  const response: UserResponseDto[] = users.map((user) => ({
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+  }));
+
+  res.json(response);
 }
 
 async function getUserById(req: Request, res: Response) {
@@ -25,21 +32,24 @@ async function getUserById(req: Request, res: Response) {
     return;
   }
 
-  const user = await userRepository.findOne({
-    select: { id: true, name: true, email: true, role: true },
-    where: { id: userId },
-  });
+  const user = await userRepository.findOneBy({ id: userId });
   if (!user) {
     res.status(404).json({ message: "User not found" });
     return;
   }
-  res.json(user);
+
+  const response: UserResponseDto = {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+  };
+
+  res.json(response);
 }
 
 async function updateUser(req: Request, res: Response) {
   const userId = Number(req.params.id);
-  const name = req.body.name;
-  const email = req.body.email;
   if (!userId || isNaN(userId)) {
     res.status(400).json({ message: "Bad Request" });
     return;
@@ -52,8 +62,51 @@ async function updateUser(req: Request, res: Response) {
     return;
   }
 
-  if (!name || !email) {
-    res.status(400).json({ message: "Name and email are required" });
+  const validation = validateUpdateUser(req.body);
+  if (!validation.isValid) {
+    res.status(400).json({ errors: validation.errors });
+    return;
+  }
+
+  const dto: UpdateUserDto = req.body;
+
+  const user = await userRepository.findOneBy({ id: userId });
+  if (!user) {
+    res.status(404).json({ message: "User not found" });
+    return;
+  }
+
+  const emailOwner = await userRepository.findOneBy({ email: dto.email });
+  if (emailOwner && emailOwner.id !== userId) {
+    res.status(409).json({ message: "Email is already taken" });
+    return;
+  }
+
+  user.name = dto.name;
+  user.email = dto.email;
+  const savedUser = await userRepository.save(user);
+
+  const response: UserResponseDto = {
+    id: savedUser.id,
+    name: savedUser.name,
+    email: savedUser.email,
+    role: savedUser.role,
+  };
+
+  res.json(response);
+}
+
+async function deleteUser(req: Request, res: Response) {
+  const userId = Number(req.params.id);
+  if (!userId || isNaN(userId)) {
+    res.status(400).json({ message: "Bad Request" });
+    return;
+  }
+
+  const isCommittee = req.user?.role === "committee";
+  const isSelf = req.user?.id === userId;
+  if (!isCommittee && !isSelf) {
+    res.status(403).json({ message: "You can only delete your own account" });
     return;
   }
 
@@ -63,26 +116,13 @@ async function updateUser(req: Request, res: Response) {
     return;
   }
 
-  const emailOwner = await userRepository.findOneBy({ email: email });
-  if (emailOwner && emailOwner.id !== userId) {
-    res.status(409).json({ message: "Email is already taken" });
-    return;
-  }
-
-  user.name = name;
-  user.email = email;
-  const savedUser = await userRepository.save(user);
-
-  res.json({
-    id: savedUser.id,
-    name: savedUser.name,
-    email: savedUser.email,
-    role: savedUser.role,
-  });
+  await userRepository.remove(user);
+  res.status(204).send();
 }
 
 export {
     getAllUsers,
     getUserById,
-    updateUser
+    updateUser,
+    deleteUser
 }

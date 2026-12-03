@@ -8,7 +8,7 @@
 <body>
     <% if (shelf) { %>
         <h1><%= shelf.name %></h1>
-        Owner: <%= shelf.owner %><br>
+        Owner: <%= shelf.owner.name %><br>
         <%= shelf.description %>
 
         <ul>

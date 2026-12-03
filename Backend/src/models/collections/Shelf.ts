@@ -1,13 +1,14 @@
-import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from "typeorm";
+import { Entity, PrimaryGeneratedColumn, Column, OneToMany, ManyToOne } from "typeorm";
 import { ShelfGame } from "./ShelfGame.js";
+import { User } from "../User.js";
 
 @Entity()
 class Shelf {
     @PrimaryGeneratedColumn()
     id!: number;
 
-    @Column("text")
-    owner: string;
+    @ManyToOne(() => User, (user) => user.shelves)
+    owner?: User;
 
     @Column("text")
     name: string;
@@ -21,7 +22,7 @@ class Shelf {
     @OneToMany(() => ShelfGame, (shelfGame) => shelfGame.shelf)
     shelfGames?: ShelfGame[];
 
-    constructor(owner: string, name: string, description: string, isPublic: boolean){
+    constructor(owner: User, name: string, description: string, isPublic: boolean){
         this.owner = owner;
         this.name = name;
         this.description = description;

@@ -9,6 +9,7 @@ import collectionRouter from "./routes/collection.routes.js";
 import collectionApiRouter from "./routes/api/collection.routes.js";
 import shelfApiRouter from "./routes/api/shelf.routes.js";
 import authApiRouter from "./routes/api/auth.routes.js";
+import userApiRouter from "./routes/api/user.routes.js";
 import wishlistRouter from "./routes/wishlist.routes.js";
 import { fileURLToPath } from "node:url";
 const __filename = fileURLToPath(import.meta.url);
@@ -21,6 +22,11 @@ import { seedGames } from "./utils/gameSeeder.js";
 import { seedUsers } from "./utils/userSeeder.js";
 const app = express();
 const PORT = 3000;
+
+if (!process.env.JWT_SECRET) {
+  console.error("JWT_SECRET is not set in .env file"); // zou eigenlijk niet moeten gebeuren maar je weet nooit
+  process.exit(1);
+}
 
 AppDataSource.initialize()
   .then(async () => {
@@ -48,6 +54,7 @@ AppDataSource.initialize()
     app.use("/api/collections", collectionApiRouter);
     app.use("/api/shelves", shelfApiRouter);
     app.use("/api/auth", authApiRouter);
+    app.use("/api/users", userApiRouter);
 
     app.get("/", (req: Request, res: Response) => {
       res.send("Hello! Welcome to my Express + TypeScript server");

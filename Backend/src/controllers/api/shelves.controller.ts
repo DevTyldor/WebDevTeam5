@@ -3,16 +3,18 @@ import { AppDataSource } from "../../data-source.js";
 import { Shelf } from "../../models/collections/Shelf.js";
 import { ShelfGame } from "../../models/collections/ShelfGame.js";
 import { CollectionRecord } from "../../models/collections/CollectionRecord.js";
+import { User } from "../../models/User.js";
 
 const shelfRepository = AppDataSource.getRepository(Shelf);
 const shelfGameRepository = AppDataSource.getRepository(ShelfGame);
 const recordRepository = AppDataSource.getRepository(CollectionRecord);
+const userRepository = AppDataSource.getRepository(User);
 
-const me = "Stefano";
+const myEmail = "member@test.com";
 
 async function getAllShelves(req: Request, res: Response) {
   const shelves = await shelfRepository.find({
-    where: { owner: me },
+    where: { owner: { email: myEmail } },
     relations: { shelfGames: { game: true } },
   });
   res.json(shelves);
@@ -26,7 +28,7 @@ async function getShelfById(req: Request, res: Response) {
   }
 
   const shelf = await shelfRepository.findOne({
-    where: { id: paramId, owner: me },
+    where: { id: paramId, owner: { email: myEmail } },
     relations: { shelfGames: { game: true } },
   });
   if (!shelf) {
@@ -67,15 +69,26 @@ async function addShelf(req: Request, res: Response) {
     return;
   }
 
+  const owner = await userRepository.findOneBy({ email: myEmail });
+  if (!owner) {
+    res.status(404).json({ message: "User not found" });
+    return;
+  }
+
   const newShelf = shelfRepository.create({
-    owner: me,
+    owner: owner,
     name: name,
     description: description,
     isPublic: isPublic,
   });
   const savedShelf = await shelfRepository.save(newShelf);
   console.log(`New shelf saved with id ${savedShelf.id}`);
-  res.status(201).json(savedShelf);
+  res.status(201).json({
+    id: savedShelf.id,
+    name: savedShelf.name,
+    description: savedShelf.description,
+    isPublic: savedShelf.isPublic,
+  });
 }
 
 async function addGameToShelf(req: Request, res: Response) {
@@ -86,14 +99,14 @@ async function addGameToShelf(req: Request, res: Response) {
     return;
   }
 
-  const shelf = await shelfRepository.findOneBy({ id: paramId, owner: me });
+  const shelf = await shelfRepository.findOneBy({ id: paramId, owner: { email: myEmail } });
   if (!shelf) {
     res.status(404).json({ message: "Shelf not found" });
     return;
   }
 
   const record = await recordRepository.findOne({
-    where: { owner: me, game: { id: gameId } },
+    where: { owner: { email: myEmail }, game: { id: gameId } },
     relations: { game: true },
   });
   if (!record || !record.game) {
@@ -122,7 +135,7 @@ async function deleteShelf(req: Request, res: Response) {
     return;
   }
 
-  const shelf = await shelfRepository.findOneBy({ id: paramId, owner: me });
+  const shelf = await shelfRepository.findOneBy({ id: paramId, owner: { email: myEmail } });
   if (!shelf) {
     res.status(404).json({ message: "Shelf not found" });
     return;

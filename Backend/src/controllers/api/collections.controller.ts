@@ -4,31 +4,33 @@ import { CollectionRecord } from "../../models/collections/CollectionRecord.js";
 import { Shelf } from "../../models/collections/Shelf.js";
 import { ShelfGame } from "../../models/collections/ShelfGame.js";
 import { Game } from "../../models/Game.js";
+import { User } from "../../models/User.js";
 
 const recordRepository = AppDataSource.getRepository(CollectionRecord);
 const shelfRepository = AppDataSource.getRepository(Shelf);
 const shelfGameRepository = AppDataSource.getRepository(ShelfGame);
 const gameRepository = AppDataSource.getRepository(Game);
+const userRepository = AppDataSource.getRepository(User);
 
-const me = "Stefano";
+const myEmail = "member@test.com";
 
 async function countInProgress() {
   const inProgress = await recordRepository.find({
-    where: { owner: me, status: "In progress" },
+    where: { owner: { email: myEmail }, status: "In progress" },
   });
   return inProgress.length;
 }
 
 async function findRecord(id: number) {
   const record = await recordRepository.findOne({
-    where: { id: id, owner: me },
+    where: { id: id, owner: { email: myEmail } },
     relations: { game: true },
   });
   return record;
 }
 
 async function getAllRecords(req: Request, res: Response) {
-  const filters: any = { owner: me };
+  const filters: any = { owner: { email: myEmail } };
   if (req.query.status) {
     filters.status = req.query.status;
   }
@@ -79,7 +81,7 @@ async function addRecord(req: Request, res: Response) {
     return;
   }
 
-  const existing = await recordRepository.findOneBy({ owner: me, game: { id: gameId } });
+  const existing = await recordRepository.findOneBy({ owner: { email: myEmail }, game: { id: gameId } });
   if (existing) {
     res.status(409).json({ message: "This game is already in your collection" });
     return;
@@ -91,8 +93,14 @@ async function addRecord(req: Request, res: Response) {
     return;
   }
 
+  const owner = await userRepository.findOneBy({ email: myEmail });
+  if (!owner) {
+    res.status(404).json({ message: "User not found" });
+    return;
+  }
+
   const newRecord = recordRepository.create({
-    owner: me,
+    owner: owner,
     game: game,
     status: status,
     plays: 0,
@@ -101,7 +109,14 @@ async function addRecord(req: Request, res: Response) {
   });
   const savedRecord = await recordRepository.save(newRecord);
   console.log(`New record saved with id ${savedRecord.id}`);
-  res.status(201).json(savedRecord);
+  res.status(201).json({
+    id: savedRecord.id,
+    game: savedRecord.game,
+    status: savedRecord.status,
+    plays: savedRecord.plays,
+    rating: savedRecord.rating,
+    note: savedRecord.note,
+  });
 }
 
 async function addPlay(req: Request, res: Response) {
@@ -203,7 +218,7 @@ async function deleteRecord(req: Request, res: Response) {
     return;
   }
 
-  const shelves = await shelfRepository.find({ where: { owner: me } });
+  const shelves = await shelfRepository.find({ where: { owner: { email: myEmail } } });
   for (const shelf of shelves) {
     await shelfGameRepository.delete({ shelf: { id: shelf.id }, game: { id: record.game.id } });
   }

@@ -96,8 +96,33 @@ async function updateUser(req: Request, res: Response) {
   res.json(response);
 }
 
+async function deleteUser(req: Request, res: Response) {
+  const userId = Number(req.params.id);
+  if (!userId || isNaN(userId)) {
+    res.status(400).json({ message: "Bad Request" });
+    return;
+  }
+
+  const isCommittee = req.user?.role === "committee";
+  const isSelf = req.user?.id === userId;
+  if (!isCommittee && !isSelf) {
+    res.status(403).json({ message: "You can only delete your own account" });
+    return;
+  }
+
+  const user = await userRepository.findOneBy({ id: userId });
+  if (!user) {
+    res.status(404).json({ message: "User not found" });
+    return;
+  }
+
+  await userRepository.remove(user);
+  res.status(204).send();
+}
+
 export {
     getAllUsers,
     getUserById,
-    updateUser
+    updateUser,
+    deleteUser
 }

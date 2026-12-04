@@ -1,0 +1,33 @@
+import type { SessionSignup } from "../models/game_sessions/Signup.js";
+
+export type SignupStatus = string;
+
+export interface CreateSessionSignupDto {
+  memberId: string;
+  gameId?: number | null;
+}
+
+export interface UpdateSessionSignupDto {
+  status?: SignupStatus;
+  gameId?: number | null;
+}
+
+export interface SessionSignupDto {
+  id: number;
+  memberId: string;
+  status: SignupStatus;
+  createdAt: string;
+  sessionId: number;
+  gameId: number | null;
+}
+
+export function toSessionSignupDto(signup: SessionSignup, sessionId: number): SessionSignupDto {
+  return {
+    id: signup.id,
+    memberId: signup.memberId,
+    status: signup.status,
+    createdAt: signup.createdAt,
+    sessionId,
+    gameId: signup.game ? signup.game.id : null,
+  };
+}

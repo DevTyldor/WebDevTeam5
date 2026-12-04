@@ -1,4 +1,6 @@
-import { Entity, PrimaryGeneratedColumn, Column } from "typeorm";
+import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from "typeorm";
+import { CollectionRecord } from "./collections/CollectionRecord.js";
+import { Shelf } from "./collections/Shelf.js";
 
 @Entity()
 class User {
@@ -16,6 +18,12 @@ class User {
 
     @Column("text")
     role: string;
+
+    @OneToMany(() => CollectionRecord, (record) => record.owner)
+    records?: CollectionRecord[];
+
+    @OneToMany(() => Shelf, (shelf) => shelf.owner)
+    shelves?: Shelf[];
 
     constructor(name: string, email: string, password_hash: string, role: string) {
         this.name = name;

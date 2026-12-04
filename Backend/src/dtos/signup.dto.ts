@@ -21,6 +21,19 @@ export interface SessionSignupDto {
   gameId: number | null;
 }
 
+export function validateCreateSignup(dto: any): { isValid: boolean; errors: string[] } {
+  const errors: string[] = [];
+
+  if (dto.memberId === undefined || typeof dto.memberId !== "number") {
+    errors.push("MemberId is required and must be a number");
+  }
+
+  return {
+    isValid: errors.length === 0,
+    errors: errors,
+  };
+}
+
 export function toSessionSignupDto(signup: SessionSignup, sessionId: number): SessionSignupDto {
   return {
     id: signup.id,

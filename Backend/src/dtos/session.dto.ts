@@ -32,6 +32,47 @@ export interface SessionDto {
   signups: SessionSignupDto[];
 }
 
+export function validateCreateSession(dto: any): { isValid: boolean; errors: string[] } {
+  const errors: string[] = [];
+
+  if (dto.name === undefined || typeof dto.name !== "string") {
+    errors.push("Name is required and must be a string");
+  }
+
+  if (dto.description === undefined || typeof dto.description !== "string") {
+    errors.push("Description is required and must be a string");
+  }
+
+  if (dto.host === undefined || typeof dto.host !== "string") {
+    errors.push("Host is required and must be a string");
+  }
+
+  if (dto.date === undefined || typeof dto.date !== "string") {
+    errors.push("Date is required and must be a string");
+  }
+
+  if (dto.time === undefined || typeof dto.time !== "string") {
+    errors.push("Time is required and must be a string");
+  }
+
+  if (dto.place === undefined || typeof dto.place !== "string") {
+    errors.push("Place is required and must be a string");
+  }
+
+  if (dto.capacity === undefined || typeof dto.capacity !== "number") {
+    errors.push("Capacity is required and must be a number");
+  }
+
+  if(isNaN(dto.capacity) || dto.capacity < 1){
+    errors.push("Capacity must be a positive number");
+  }
+
+  return {
+    isValid: errors.length === 0,
+    errors: errors,
+  };
+}
+
 export function toSessionDto(session: Session): SessionDto {
   return {
     id: session.id,

@@ -93,29 +93,55 @@ export function useCollection() {
     return myGames.value.some(r => r.game.id === gameId)
   }
 
-  function addGame(gameId: number, status: RecordStatus, note: string) {
-    const newRecord: CollectionRecord = {
-      id: Date.now(),
-      game: {
-        id: gameId,
-        title: getTitle(gameId)
-      },
-      status,
-      plays: 0,
-      rating: 0,
-      note
+  async function addGame(gameId: number, status: RecordStatus, note: string) {
+    if (loading.value) return
+
+    loading.value = true
+    error.value = null
+
+    try {
+      const created = await request<CollectionRecord>('/api/collections', {
+        method: 'POST',
+        body: JSON.stringify({ gameId, status, note }),
+      })
+      records.value.push(created)
+    } catch (err) {
+      if (err instanceof Error) {
+        error.value = err.message
+      } else {
+        error.value = 'An unknown error occurred'
+      }
+    } finally {
+      loading.value = false
     }
-    records.value.push(newRecord)
   }
 
-  function removeGame(id: number) {
-    const record = records.value.find(r => r.id === id)
-    if (record) {
-      for (const shelf of myShelves.value) {
-        shelf.games = shelf.games.filter(game => game.id !== record.game.id)
+  async function removeGame(id: number) {
+    if (loading.value) return
+
+    loading.value = true
+    error.value = null
+
+    try {
+      await request<void>(`/api/collections/${id}`, {
+        method: 'DELETE',
+      })
+      const record = records.value.find(record => record.id === id)
+      if (record) {
+        for (const shelf of myShelves.value) {
+          shelf.games = shelf.games.filter(game => game.id !== record.game.id)
+        }
       }
+      records.value = records.value.filter(record => record.id !== id)
+    } catch (err) {
+      if (err instanceof Error) {
+        error.value = err.message
+      } else {
+        error.value = 'An unknown error occurred'
+      }
+    } finally {
+      loading.value = false
     }
-    records.value = records.value.filter(r => r.id !== id)
   }
 
   function addPlay(id: number) {

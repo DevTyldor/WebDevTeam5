@@ -27,7 +27,7 @@ const gamesToAdd = computed(() => {
 async function handleNewGame(title: string, publisher: string, releaseYear: number, category: string, minPlayers: number, maxPlayers: number, playingTime: number, image: string) {
     const created = await addNewGame(title, publisher, releaseYear, category, minPlayers, maxPlayers, playingTime, image)
     if (created) {
-        addGame(created.id, 'Not played yet', '')
+        await addGame(created.id, 'Not played yet', '')
     }
 }
 

@@ -5,7 +5,7 @@ import { useCollection } from '../../composables/useCollection'
 import ShelfGamesTable from './ShelfGamesTable.vue'
 
 const route = useRoute()
-const { loading, error, initGames, getShelf, getShelfGames } = useCollection()
+const { loading, error, fetchCollection, getShelf, getShelfGames } = useCollection()
 
 const shelfId = Number(route.params.id)
 
@@ -13,7 +13,7 @@ const shelf = computed(() => getShelf(shelfId))
 const shelfGames = computed(() => getShelfGames(shelfId))
 
 onMounted(() => {
-    initGames()
+    fetchCollection()
 })
 </script>
 
@@ -24,13 +24,13 @@ onMounted(() => {
         <!-- Shelf info -->
         <section>
             <div class="section-title">
-                <h2>{{ shelf.name }} - shelf of {{ shelf.owner }}</h2>
+                <h2>{{ shelf.name }} - shelf of {{ shelf.owner?.name }}</h2>
                 <RouterLink to="/collection" class="btn btn-secondary">Back to collection</RouterLink>
             </div>
 
             <div class="card">
                 <p>{{ shelf.description }}</p>
-                <p>Owner: {{ shelf.owner }}</p>
+                <p>Owner: {{ shelf.owner?.name }}</p>
             </div>
         </section>
 

@@ -1,9 +1,19 @@
 <script setup lang="ts">
-import { RouterLink, RouterView } from 'vue-router'
+import { watch } from 'vue'
+import { RouterLink, RouterView, useRouter } from 'vue-router'
 import AppFooter from './components/layout/AppFooter.vue'
 import AppNav from './components/layout/AppNav.vue'
 import AppHeader from './components/layout/AppHeader.vue'
+import { useAuth } from './composables/useAuth'
 
+const router = useRouter()
+const { isLoggedIn } = useAuth()
+
+watch(isLoggedIn, (loggedIn) => {
+  if (!loggedIn) {
+    router.push('/login')
+  }
+})
 </script>
 
 <template>

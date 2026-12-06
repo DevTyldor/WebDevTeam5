@@ -11,8 +11,7 @@ const {
     tooManyInProgress,
     loading,
     error,
-    fetchGames,
-    initGames,
+    fetchCollection,
     addNewGame,
     hasGame,
     addGame,
@@ -30,7 +29,7 @@ const gamesInCollection = computed(() => {
 })
 
 onMounted(() => {
-    initGames()
+    fetchCollection()
 })
 </script>
 
@@ -52,7 +51,6 @@ onMounted(() => {
         <section>
             <div class="section-title">
                 <h2>Add game to collection</h2>
-                <button type="button" class="btn btn-secondary" @click="fetchGames">Reset games</button>
             </div>
 
             <CollectionForm :games="gamesToAdd" :too-many-in-progress="tooManyInProgress" @add="addGame" />

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useCollection } from '../../composables/useCollection'
 import type { CollectionRecord } from '../../types/CollectionRecord'
 
 defineProps<{
@@ -10,8 +9,6 @@ defineProps<{
 const emit = defineEmits<{
     add: [gameId: number]
 }>()
-
-const { getTitle } = useCollection()
 
 const newGameId = ref<number>(0)
 const formError = ref<string>('')
@@ -35,8 +32,8 @@ function handleSubmit() {
             <label for="game">Game</label>
             <select id="game" v-model="newGameId">
                 <option :value="0">-- choose a game from my collection --</option>
-                <option v-for="record in records" :key="record.id" :value="record.gameId">
-                    {{ getTitle(record.gameId) }}
+                <option v-for="record in records" :key="record.id" :value="record.game.id">
+                    {{ record.game.title }}
                 </option>
             </select>
         </div>

@@ -1,6 +1,7 @@
 import "dotenv/config";
 import "reflect-metadata";
 import express from "express";
+import cors from "cors";
 import path from "node:path";
 import type { Request, Response, NextFunction } from "express";
 import sessionApiRouter from "../src/routes/api/session.routes.js";
@@ -10,6 +11,7 @@ import collectionApiRouter from "./routes/api/collection.routes.js";
 import shelfApiRouter from "./routes/api/shelf.routes.js";
 import authApiRouter from "./routes/api/auth.routes.js";
 import userApiRouter from "./routes/api/user.routes.js";
+import gameApiRouter from "./routes/api/game.routes.js";
 import wishlistRouter from "./routes/wishlist.routes.js";
 import { fileURLToPath } from "node:url";
 const __filename = fileURLToPath(import.meta.url);
@@ -46,6 +48,8 @@ AppDataSource.initialize()
       next(); // without this, the request would stop here
     });
 
+    app.use(cors());
+
     app.use("/collections", collectionRouter);
     app.use("/wishlist", wishlistRouter);
     //app.use("/sessions", sessionRouter); DEPRECATED, use /api/sessions 
@@ -55,6 +59,7 @@ AppDataSource.initialize()
     app.use("/api/shelves", shelfApiRouter);
     app.use("/api/auth", authApiRouter);
     app.use("/api/users", userApiRouter);
+    app.use("/api/games", gameApiRouter);
 
     app.get("/", (req: Request, res: Response) => {
       res.send("Hello! Welcome to my Express + TypeScript server");

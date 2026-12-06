@@ -1,38 +1,25 @@
-import { ref, computed, watch } from 'vue'
+import { ref, computed } from 'vue'
+import { useAPI } from './useAPI'
 import type { Game } from '../types/Game'
-import type { ApiGame } from '../types/ApiGame'
 import type { CollectionRecord, RecordStatus } from '../types/CollectionRecord'
 import type { Shelf } from '../types/Shelf'
-import { mockRecords, mockShelves } from '../data/mockCollection'
 
-const me = 'Stefano'
-
-const games = ref<Game[]>(JSON.parse(localStorage.getItem('collectionGames') || '[]'))
-const records = ref<CollectionRecord[]>(JSON.parse(localStorage.getItem('collectionRecords') || JSON.stringify(mockRecords)))
-const shelves = ref<Shelf[]>(JSON.parse(localStorage.getItem('collectionShelves') || JSON.stringify(mockShelves)))
-
-watch(games, (latest) => {
-  localStorage.setItem('collectionGames', JSON.stringify(latest))
-}, { deep: true })
-
-watch(records, (latest) => {
-  localStorage.setItem('collectionRecords', JSON.stringify(latest))
-}, { deep: true })
-
-watch(shelves, (latest) => {
-  localStorage.setItem('collectionShelves', JSON.stringify(latest))
-}, { deep: true })
+const games = ref<Game[]>([])
+const records = ref<CollectionRecord[]>([])
+const shelves = ref<Shelf[]>([])
 
 const loading = ref(false)
 const error = ref<string | null>(null)
 
 export function useCollection() {
+  const { request } = useAPI()
+
   const myGames = computed(() => {
-    return records.value.filter(r => r.owner === me)
+    return records.value
   })
 
   const myShelves = computed(() => {
-    return shelves.value.filter(s => s.owner === me)
+    return shelves.value
   })
 
   const tooManyInProgress = computed(() => {
@@ -56,31 +43,16 @@ export function useCollection() {
     return ''
   }
 
-  async function fetchGames() {
+  async function fetchCollection() {
     if (loading.value) return
 
     loading.value = true
     error.value = null
 
     try {
-      const response = await fetch('/data/games.json')
-
-      if (!response.ok) {
-        throw new Error(`Request failed with status ${response.status}`)
-      }
-
-      const data: ApiGame[] = await response.json()
-
-      const newGames: Game[] = []
-      for (const item of data) {
-        const game: Game = {
-          id: item.id,
-          title: item.name,
-          image: item.image
-        }
-        newGames.push(game)
-      }
-      games.value = newGames
+      games.value = await request<Game[]>('/api/games')
+      records.value = await request<CollectionRecord[]>('/api/collections')
+      shelves.value = await request<Shelf[]>('/api/shelves')
     } catch (err) {
       if (err instanceof Error) {
         error.value = err.message
@@ -89,13 +61,6 @@ export function useCollection() {
       }
     } finally {
       loading.value = false
-    }
-  }
-
-  async function initGames() {
-    const saved = localStorage.getItem('collectionGames')
-    if (saved === null || saved === '[]') {
-      await fetchGames()
     }
   }
 
@@ -119,14 +84,16 @@ export function useCollection() {
   }
 
   function hasGame(gameId: number) {
-    return myGames.value.some(r => r.gameId === gameId)
+    return myGames.value.some(r => r.game.id === gameId)
   }
 
   function addGame(gameId: number, status: RecordStatus, note: string) {
     const newRecord: CollectionRecord = {
       id: Date.now(),
-      owner: me,
-      gameId,
+      game: {
+        id: gameId,
+        title: getTitle(gameId)
+      },
       status,
       plays: 0,
       rating: 0,
@@ -139,7 +106,7 @@ export function useCollection() {
     const record = records.value.find(r => r.id === id)
     if (record) {
       for (const shelf of myShelves.value) {
-        shelf.gameIds = shelf.gameIds.filter(gameId => gameId !== record.gameId)
+        shelf.games = shelf.games.filter(game => game.id !== record.game.id)
       }
     }
     records.value = records.value.filter(r => r.id !== id)
@@ -169,17 +136,16 @@ export function useCollection() {
     if (!shelf) {
       return []
     }
-    return records.value.filter(r => r.owner === shelf.owner && shelf.gameIds.includes(r.gameId))
+    return records.value.filter(r => shelf.games.some(game => game.id === r.game.id))
   }
 
   function addShelf(name: string, description: string, isPublic: boolean) {
     const newShelf: Shelf = {
       id: Date.now(),
-      owner: me,
       name,
       description,
       isPublic,
-      gameIds: []
+      games: []
     }
     shelves.value.push(newShelf)
   }
@@ -190,30 +156,30 @@ export function useCollection() {
 
   function addToShelf(shelfId: number, gameId: number) {
     const shelf = getShelf(shelfId)
-    if (shelf && !shelf.gameIds.includes(gameId)) {
-      shelf.gameIds.push(gameId)
+    if (shelf && !shelf.games.some(game => game.id === gameId)) {
+      shelf.games.push({
+        id: gameId,
+        title: getTitle(gameId)
+      })
     }
   }
 
   function removeFromShelf(shelfId: number, gameId: number) {
     const shelf = getShelf(shelfId)
     if (shelf) {
-      shelf.gameIds = shelf.gameIds.filter(id => id !== gameId)
+      shelf.games = shelf.games.filter(game => game.id !== gameId)
     }
   }
 
   return {
-    me,
     games,
     myGames,
     myShelves,
     tooManyInProgress,
     loading,
     error,
-    getTitle,
     getImage,
-    fetchGames,
-    initGames,
+    fetchCollection,
     addNewGame,
     hasGame,
     addGame,

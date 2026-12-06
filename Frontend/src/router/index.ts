@@ -18,6 +18,11 @@ const router = createRouter({
       component: () => import('../pages/AboutPage.vue'),
     },
     {
+      path: '/login',
+      name: 'Login',
+      component: () => import('../pages/LoginPage.vue'),
+    },
+    {
       path: '/sessions',
       name: 'Game Sessions',
       component: () => import('../pages/game_sessions/SessionsListPage.vue'),

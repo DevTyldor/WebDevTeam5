@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useCollection } from '../../composables/useCollection'
 import type { Shelf } from '../../types/Shelf'
 
 defineProps<{
@@ -10,10 +9,8 @@ const emit = defineEmits<{
     delete: [id: number]
 }>()
 
-const { getTitle } = useCollection()
-
 function gameNames(shelf: Shelf) {
-    return shelf.gameIds.map(id => getTitle(id)).join(', ')
+    return shelf.games.map(game => game.title).join(', ')
 }
 </script>
 

@@ -22,12 +22,16 @@ const shelfId = Number(route.params.id)
 const shelf = computed(() => getShelf(shelfId))
 const shelfGames = computed(() => getShelfGames(shelfId))
 
-function handleAdd(gameId: number) {
-    addToShelf(shelfId, gameId)
+const gamesToAdd = computed(() => {
+    return myGames.value.filter(record => !shelfGames.value.some(shelfRecord => shelfRecord.id === record.id))
+})
+
+async function handleAdd(gameId: number) {
+    await addToShelf(shelfId, gameId)
 }
 
-function handleRemove(gameId: number) {
-    removeFromShelf(shelfId, gameId)
+async function handleRemove(gameId: number) {
+    await removeFromShelf(shelfId, gameId)
 }
 
 onMounted(() => {
@@ -69,7 +73,7 @@ onMounted(() => {
                 <h2>Add game to shelf</h2>
             </div>
 
-            <ShelfGameForm :records="myGames" @add="handleAdd" />
+            <ShelfGameForm :records="gamesToAdd" @add="handleAdd" />
         </section>
     </div>
 

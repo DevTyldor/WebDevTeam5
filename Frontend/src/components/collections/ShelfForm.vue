@@ -16,7 +16,12 @@ function handleSubmit() {
         return
     }
 
-    emit('add', newName.value, newDescription.value, newPublic.value === 'Yes')
+    if (newName.value.trim().length < 2) {
+        formError.value = 'Name must be at least 2 characters'
+        return
+    }
+
+    emit('add', newName.value.trim(), newDescription.value, newPublic.value === 'Yes')
 
     newName.value = ''
     newDescription.value = ''

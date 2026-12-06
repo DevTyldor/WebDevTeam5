@@ -27,14 +27,6 @@ export function useCollection() {
     return inProgress.length >= 3
   })
 
-  function getTitle(gameId: number) {
-    const game = games.value.find(g => g.id === gameId)
-    if (game) {
-      return game.title
-    }
-    return ''
-  }
-
   function getImage(gameId: number) {
     const game = games.value.find(g => g.id === gameId)
     if (game && game.image) {
@@ -154,9 +146,10 @@ export function useCollection() {
       const updated = await request<CollectionRecord>(`/api/collections/${id}/plays`, {
         method: 'POST',
       })
-      const index = records.value.findIndex(record => record.id === id)
-      if (index !== -1) {
-        records.value[index] = updated
+      const record = records.value.find(record => record.id === id)
+      if (record) {
+        record.plays = updated.plays
+        record.status = updated.status
       }
     } catch (err) {
       if (err instanceof Error) {
@@ -180,9 +173,9 @@ export function useCollection() {
         method: 'PATCH',
         body: JSON.stringify({ rating }),
       })
-      const index = records.value.findIndex(record => record.id === id)
-      if (index !== -1) {
-        records.value[index] = updated
+      const record = records.value.find(record => record.id === id)
+      if (record) {
+        record.rating = updated.rating
       }
     } catch (err) {
       if (err instanceof Error) {
@@ -252,20 +245,54 @@ export function useCollection() {
     }
   }
 
-  function addToShelf(shelfId: number, gameId: number) {
-    const shelf = getShelf(shelfId)
-    if (shelf && !shelf.games.some(game => game.id === gameId)) {
-      shelf.games.push({
-        id: gameId,
-        title: getTitle(gameId)
+  async function addToShelf(shelfId: number, gameId: number) {
+    if (loading.value) return
+
+    loading.value = true
+    error.value = null
+
+    try {
+      const updated = await request<Shelf>(`/api/shelves/${shelfId}/games`, {
+        method: 'POST',
+        body: JSON.stringify({ gameId }),
       })
+      const shelf = getShelf(shelfId)
+      if (shelf) {
+        shelf.games = updated.games
+      }
+    } catch (err) {
+      if (err instanceof Error) {
+        error.value = err.message
+      } else {
+        error.value = 'An unknown error occurred'
+      }
+    } finally {
+      loading.value = false
     }
   }
 
-  function removeFromShelf(shelfId: number, gameId: number) {
-    const shelf = getShelf(shelfId)
-    if (shelf) {
-      shelf.games = shelf.games.filter(game => game.id !== gameId)
+  async function removeFromShelf(shelfId: number, gameId: number) {
+    if (loading.value) return
+
+    loading.value = true
+    error.value = null
+
+    try {
+      await request<void>(`/api/shelves/${shelfId}/games/${gameId}`, {
+        method: 'DELETE',
+      })
+      const shelf = getShelf(shelfId)
+      if (shelf) {
+        shelf.games = shelf.games.filter(game => game.id !== gameId)
+      }
+    } catch (err) {
+      if (err instanceof Error) {
+        error.value = err.message
+      } else {
+        error.value = 'An unknown error occurred'
+      }
+    } finally {
+      loading.value = false
     }
   }
 

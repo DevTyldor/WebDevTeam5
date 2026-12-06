@@ -24,9 +24,12 @@ const gamesToAdd = computed(() => {
     return games.value.filter(game => !hasGame(game.id))
 })
 
-const gamesInCollection = computed(() => {
-    return games.value.filter(game => hasGame(game.id))
-})
+async function handleNewGame(title: string, publisher: string, releaseYear: number, category: string, minPlayers: number, maxPlayers: number, playingTime: number, image: string) {
+    const created = await addNewGame(title, publisher, releaseYear, category, minPlayers, maxPlayers, playingTime, image)
+    if (created) {
+        addGame(created.id, 'Not played yet', '')
+    }
+}
 
 onMounted(() => {
     fetchCollection()
@@ -62,7 +65,7 @@ onMounted(() => {
                 <h2>Create game</h2>
             </div>
 
-            <NewGameForm :games="gamesInCollection" @add="addNewGame" />
+            <NewGameForm @add="handleNewGame" />
         </section>
     </div>
 </template>

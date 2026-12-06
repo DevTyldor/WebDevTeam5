@@ -64,23 +64,29 @@ export function useCollection() {
     }
   }
 
-  function addNewGame(title: string, image: string) {
-    for (const game of games.value) {
-      if (game.title.toLowerCase() === title.toLowerCase()) {
-        addGame(game.id, 'Not played yet', '')
-        return
-      }
-    }
+  async function addNewGame(title: string, publisher: string, releaseYear: number, category: string, minPlayers: number, maxPlayers: number, playingTime: number, image: string) {
+    if (loading.value) return
 
-    const newGame: Game = {
-      id: Date.now(),
-      title
+    loading.value = true
+    error.value = null
+
+    try {
+      const created = await request<Game>('/api/games', {
+        method: 'POST',
+        body: JSON.stringify({ title, publisher, releaseYear, category, minPlayers, maxPlayers, playingTime, image }),
+      })
+      games.value.push(created)
+      return created
+    } catch (err) {
+      if (err instanceof Error) {
+        error.value = err.message
+      } else {
+        error.value = 'An unknown error occurred'
+      }
+      return undefined
+    } finally {
+      loading.value = false
     }
-    if (image !== '') {
-      newGame.image = image
-    }
-    games.value.push(newGame)
-    addGame(newGame.id, 'Not played yet', '')
   }
 
   function hasGame(gameId: number) {

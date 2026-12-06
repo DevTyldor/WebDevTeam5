@@ -144,18 +144,54 @@ export function useCollection() {
     }
   }
 
-  function addPlay(id: number) {
-    const record = records.value.find(r => r.id === id)
-    if (record) {
-      record.plays++
-      record.status = 'Played'
+  async function addPlay(id: number) {
+    if (loading.value) return
+
+    loading.value = true
+    error.value = null
+
+    try {
+      const updated = await request<CollectionRecord>(`/api/collections/${id}/plays`, {
+        method: 'POST',
+      })
+      const index = records.value.findIndex(record => record.id === id)
+      if (index !== -1) {
+        records.value[index] = updated
+      }
+    } catch (err) {
+      if (err instanceof Error) {
+        error.value = err.message
+      } else {
+        error.value = 'An unknown error occurred'
+      }
+    } finally {
+      loading.value = false
     }
   }
 
-  function rateGame(id: number, rating: number) {
-    const record = records.value.find(r => r.id === id)
-    if (record) {
-      record.rating = rating
+  async function rateGame(id: number, rating: number) {
+    if (loading.value) return
+
+    loading.value = true
+    error.value = null
+
+    try {
+      const updated = await request<CollectionRecord>(`/api/collections/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ rating }),
+      })
+      const index = records.value.findIndex(record => record.id === id)
+      if (index !== -1) {
+        records.value[index] = updated
+      }
+    } catch (err) {
+      if (err instanceof Error) {
+        error.value = err.message
+      } else {
+        error.value = 'An unknown error occurred'
+      }
+    } finally {
+      loading.value = false
     }
   }
 

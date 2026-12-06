@@ -9,7 +9,7 @@ const { isLoggedIn, logout } = useAuth()
         <RouterLink to="/">Home</RouterLink>
         <RouterLink to="/about">About</RouterLink>
         <RouterLink to="/sessions">Game Sessions</RouterLink>
-        <RouterLink to="/collection">Collection</RouterLink>
+        <RouterLink v-if="isLoggedIn" to="/collection">Collection</RouterLink>
         <RouterLink to="/wishlist">Wishlist</RouterLink>
         <RouterLink to="/lending">Lending</RouterLink>
         <RouterLink v-if="!isLoggedIn" to="/login">Login</RouterLink>

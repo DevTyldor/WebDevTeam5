@@ -18,6 +18,7 @@ export interface RecordResponseDto {
   game: {
     id: number;
     title: string;
+    image: string;
   };
   status: string;
   plays: number;

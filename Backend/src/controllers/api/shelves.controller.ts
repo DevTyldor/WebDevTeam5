@@ -39,6 +39,7 @@ function toShelfResponse(shelf: Shelf) {
     games: shelfGames.map((shelfGame) => ({
       id: shelfGame.game?.id || 0,
       title: shelfGame.game?.title || "",
+      image: shelfGame.game?.image || "",
     })),
   };
   return response;

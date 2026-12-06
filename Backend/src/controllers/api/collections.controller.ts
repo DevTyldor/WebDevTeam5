@@ -41,6 +41,7 @@ function toRecordResponse(record: CollectionRecord) {
     game: {
       id: record.game?.id || 0,
       title: record.game?.title || "",
+      image: record.game?.image || "",
     },
     status: record.status,
     plays: record.plays,

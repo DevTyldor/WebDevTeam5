@@ -1,6 +1,7 @@
 import "dotenv/config";
 import "reflect-metadata";
 import express from "express";
+import cors from "cors";
 import path from "node:path";
 import type { Request, Response, NextFunction } from "express";
 import sessionApiRouter from "../src/routes/api/session.routes.js";
@@ -45,6 +46,8 @@ AppDataSource.initialize()
       console.log(`Request: ${req.method} ${req.url}`);
       next(); // without this, the request would stop here
     });
+
+    app.use(cors());
 
     app.use("/collections", collectionRouter);
     app.use("/wishlist", wishlistRouter);

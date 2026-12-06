@@ -52,7 +52,6 @@ function handleSubmit() {
             <select id="status" v-model="newStatus" required>
                 <option value="Not played yet">Not played yet</option>
                 <option value="In progress">In progress</option>
-                <option value="Played">Played</option>
             </select>
         </div>
 

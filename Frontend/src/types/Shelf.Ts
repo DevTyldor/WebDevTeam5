@@ -10,5 +10,6 @@ export interface Shelf {
   games: {
     id: number
     title: string
+    image?: string
   }[]
 }

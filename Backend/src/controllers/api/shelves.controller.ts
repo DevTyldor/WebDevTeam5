@@ -39,6 +39,7 @@ function toShelfResponse(shelf: Shelf) {
     games: shelfGames.map((shelfGame) => ({
       id: shelfGame.game?.id || 0,
       title: shelfGame.game?.title || "",
+      image: shelfGame.game?.image || "",
     })),
   };
   return response;
@@ -174,6 +175,32 @@ async function addGameToShelf(req: Request, res: Response) {
   res.status(201).json(toShelfResponse(updatedShelf));
 }
 
+async function removeGameFromShelf(req: Request, res: Response) {
+  const userId = Number(req.user?.id);
+  const paramId = Number(req.params.id);
+  const gameId = Number(req.params.gameId);
+  if (!paramId || isNaN(paramId) || !gameId || isNaN(gameId)) {
+    res.status(400).json({ message: "Bad Request" });
+    return;
+  }
+
+  const shelf = await shelfRepository.findOneBy({ id: paramId, owner: { id: userId } });
+  if (!shelf) {
+    res.status(404).json({ message: "Shelf not found" });
+    return;
+  }
+
+  const shelfGame = await shelfGameRepository.findOneBy({ shelf: { id: paramId }, game: { id: gameId } });
+  if (!shelfGame) {
+    res.status(404).json({ message: "Game is not on this shelf" });
+    return;
+  }
+
+  await shelfGameRepository.delete({ id: shelfGame.id });
+
+  res.status(204).send();
+}
+
 async function deleteShelf(req: Request, res: Response) {
   const userId = Number(req.user?.id);
   const paramId = Number(req.params.id);
@@ -200,5 +227,6 @@ export {
     getPublicShelf,
     addShelf,
     addGameToShelf,
+    removeGameFromShelf,
     deleteShelf
 }

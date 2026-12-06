@@ -27,14 +27,6 @@ export function useCollection() {
     return inProgress.length >= 3
   })
 
-  function getTitle(gameId: number) {
-    const game = games.value.find(g => g.id === gameId)
-    if (game) {
-      return game.title
-    }
-    return ''
-  }
-
   function getImage(gameId: number) {
     const game = games.value.find(g => g.id === gameId)
     if (game && game.image) {
@@ -64,71 +56,160 @@ export function useCollection() {
     }
   }
 
-  function addNewGame(title: string, image: string) {
-    for (const game of games.value) {
-      if (game.title.toLowerCase() === title.toLowerCase()) {
-        addGame(game.id, 'Not played yet', '')
-        return
-      }
-    }
+  async function addNewGame(title: string, publisher: string, releaseYear: number, category: string, minPlayers: number, maxPlayers: number, playingTime: number, image: string) {
+    if (loading.value) return
 
-    const newGame: Game = {
-      id: Date.now(),
-      title
+    loading.value = true
+    error.value = null
+
+    try {
+      const created = await request<Game>('/api/games', {
+        method: 'POST',
+        body: JSON.stringify({ title, publisher, releaseYear, category, minPlayers, maxPlayers, playingTime, image }),
+      })
+      games.value.push(created)
+      return created
+    } catch (err) {
+      if (err instanceof Error) {
+        error.value = err.message
+      } else {
+        error.value = 'An unknown error occurred'
+      }
+      return undefined
+    } finally {
+      loading.value = false
     }
-    if (image !== '') {
-      newGame.image = image
-    }
-    games.value.push(newGame)
-    addGame(newGame.id, 'Not played yet', '')
   }
 
   function hasGame(gameId: number) {
     return myGames.value.some(r => r.game.id === gameId)
   }
 
-  function addGame(gameId: number, status: RecordStatus, note: string) {
-    const newRecord: CollectionRecord = {
-      id: Date.now(),
-      game: {
-        id: gameId,
-        title: getTitle(gameId)
-      },
-      status,
-      plays: 0,
-      rating: 0,
-      note
-    }
-    records.value.push(newRecord)
-  }
+  async function addGame(gameId: number, status: RecordStatus, note: string) {
+    if (loading.value) return
 
-  function removeGame(id: number) {
-    const record = records.value.find(r => r.id === id)
-    if (record) {
-      for (const shelf of myShelves.value) {
-        shelf.games = shelf.games.filter(game => game.id !== record.game.id)
+    loading.value = true
+    error.value = null
+
+    try {
+      const created = await request<CollectionRecord>('/api/collections', {
+        method: 'POST',
+        body: JSON.stringify({ gameId, status, note }),
+      })
+      records.value.push(created)
+    } catch (err) {
+      if (err instanceof Error) {
+        error.value = err.message
+      } else {
+        error.value = 'An unknown error occurred'
       }
-    }
-    records.value = records.value.filter(r => r.id !== id)
-  }
-
-  function addPlay(id: number) {
-    const record = records.value.find(r => r.id === id)
-    if (record) {
-      record.plays++
-      record.status = 'Played'
+    } finally {
+      loading.value = false
     }
   }
 
-  function rateGame(id: number, rating: number) {
-    const record = records.value.find(r => r.id === id)
-    if (record) {
-      record.rating = rating
+  async function removeGame(id: number) {
+    if (loading.value) return
+
+    loading.value = true
+    error.value = null
+
+    try {
+      await request<void>(`/api/collections/${id}`, {
+        method: 'DELETE',
+      })
+      const record = records.value.find(record => record.id === id)
+      if (record) {
+        for (const shelf of myShelves.value) {
+          shelf.games = shelf.games.filter(game => game.id !== record.game.id)
+        }
+      }
+      records.value = records.value.filter(record => record.id !== id)
+    } catch (err) {
+      if (err instanceof Error) {
+        error.value = err.message
+      } else {
+        error.value = 'An unknown error occurred'
+      }
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function addPlay(id: number) {
+    if (loading.value) return
+
+    loading.value = true
+    error.value = null
+
+    try {
+      const updated = await request<CollectionRecord>(`/api/collections/${id}/plays`, {
+        method: 'POST',
+      })
+      const record = records.value.find(record => record.id === id)
+      if (record) {
+        record.plays = updated.plays
+        record.status = updated.status
+      }
+    } catch (err) {
+      if (err instanceof Error) {
+        error.value = err.message
+      } else {
+        error.value = 'An unknown error occurred'
+      }
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function rateGame(id: number, rating: number) {
+    if (loading.value) return
+
+    loading.value = true
+    error.value = null
+
+    try {
+      const updated = await request<CollectionRecord>(`/api/collections/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ rating }),
+      })
+      const record = records.value.find(record => record.id === id)
+      if (record) {
+        record.rating = updated.rating
+      }
+    } catch (err) {
+      if (err instanceof Error) {
+        error.value = err.message
+      } else {
+        error.value = 'An unknown error occurred'
+      }
+    } finally {
+      loading.value = false
     }
   }
 
   function getShelf(id: number) {
     return shelves.value.find(s => s.id === id)
+  }
+
+  async function getPublicShelf(id: number) {
+    if (loading.value) return
+
+    loading.value = true
+    error.value = null
+
+    try {
+      return await request<Shelf>(`/api/shelves/public/${id}`)
+    } catch (err) {
+      if (err instanceof Error) {
+        error.value = err.message
+      } else {
+        error.value = 'An unknown error occurred'
+      }
+      return undefined
+    } finally {
+      loading.value = false
+    }
   }
 
   function getShelfGames(id: number) {
@@ -139,35 +220,99 @@ export function useCollection() {
     return records.value.filter(r => shelf.games.some(game => game.id === r.game.id))
   }
 
-  function addShelf(name: string, description: string, isPublic: boolean) {
-    const newShelf: Shelf = {
-      id: Date.now(),
-      name,
-      description,
-      isPublic,
-      games: []
-    }
-    shelves.value.push(newShelf)
-  }
+  async function addShelf(name: string, description: string, isPublic: boolean) {
+    if (loading.value) return
 
-  function deleteShelf(id: number) {
-    shelves.value = shelves.value.filter(s => s.id !== id)
-  }
+    loading.value = true
+    error.value = null
 
-  function addToShelf(shelfId: number, gameId: number) {
-    const shelf = getShelf(shelfId)
-    if (shelf && !shelf.games.some(game => game.id === gameId)) {
-      shelf.games.push({
-        id: gameId,
-        title: getTitle(gameId)
+    try {
+      const created = await request<Shelf>('/api/shelves', {
+        method: 'POST',
+        body: JSON.stringify({ name, description, isPublic }),
       })
+      shelves.value.push(created)
+    } catch (err) {
+      if (err instanceof Error) {
+        error.value = err.message
+      } else {
+        error.value = 'An unknown error occurred'
+      }
+    } finally {
+      loading.value = false
     }
   }
 
-  function removeFromShelf(shelfId: number, gameId: number) {
-    const shelf = getShelf(shelfId)
-    if (shelf) {
-      shelf.games = shelf.games.filter(game => game.id !== gameId)
+  async function deleteShelf(id: number) {
+    if (loading.value) return
+
+    loading.value = true
+    error.value = null
+
+    try {
+      await request<void>(`/api/shelves/${id}`, {
+        method: 'DELETE',
+      })
+      shelves.value = shelves.value.filter(shelf => shelf.id !== id)
+    } catch (err) {
+      if (err instanceof Error) {
+        error.value = err.message
+      } else {
+        error.value = 'An unknown error occurred'
+      }
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function addToShelf(shelfId: number, gameId: number) {
+    if (loading.value) return
+
+    loading.value = true
+    error.value = null
+
+    try {
+      const updated = await request<Shelf>(`/api/shelves/${shelfId}/games`, {
+        method: 'POST',
+        body: JSON.stringify({ gameId }),
+      })
+      const shelf = getShelf(shelfId)
+      if (shelf) {
+        shelf.games = updated.games
+      }
+    } catch (err) {
+      if (err instanceof Error) {
+        error.value = err.message
+      } else {
+        error.value = 'An unknown error occurred'
+      }
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function removeFromShelf(shelfId: number, gameId: number) {
+    if (loading.value) return
+
+    loading.value = true
+    error.value = null
+
+    try {
+      await request<void>(`/api/shelves/${shelfId}/games/${gameId}`, {
+        method: 'DELETE',
+      })
+      const shelf = getShelf(shelfId)
+      if (shelf) {
+        shelf.games = shelf.games.filter(game => game.id !== gameId)
+      }
+    } catch (err) {
+      if (err instanceof Error) {
+        error.value = err.message
+      } else {
+        error.value = 'An unknown error occurred'
+      }
+    } finally {
+      loading.value = false
     }
   }
 
@@ -187,6 +332,7 @@ export function useCollection() {
     addPlay,
     rateGame,
     getShelf,
+    getPublicShelf,
     getShelfGames,
     addShelf,
     deleteShelf,

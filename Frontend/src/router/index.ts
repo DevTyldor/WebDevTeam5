@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import HomePage from '../pages/HomePage.vue'
+import { useAuth } from '../composables/useAuth'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -57,21 +58,25 @@ const router = createRouter({
       path: '/collection',
       name: 'Collection',
       component: () => import('../pages/collections/Collections.vue'),
+      meta: { requiresAuth: true },
     },
     {
       path: '/collection/shelves',
       name: 'Shelves',
       component: () => import('../pages/collections/Shelves.vue'),
+      meta: { requiresAuth: true },
     },
     {
       path: '/collection/shelf/:id',
       name: 'Shelf',
       component: () => import('../pages/collections/Shelf.vue'),
+      meta: { requiresAuth: true },
     },
     {
       path: '/collection/public-shelf/:id',
       name: 'Public Shelf',
       component: () => import('../pages/collections/PublicShelf.vue'),
+      meta: { requiresAuth: true },
     },
     // Wishlist
     {
@@ -104,6 +109,18 @@ const router = createRouter({
       component: () => import('../pages/lending/NewLendingBoxPage.vue'),
     }
   ],
+})
+
+router.beforeEach((to, _from) => {
+  const { isLoggedIn } = useAuth()
+  const requiresAuth = to.matched.some(record => record.meta.requiresAuth)
+
+  if (requiresAuth && !isLoggedIn.value) {
+    return {
+      path: '/login',
+      query: { redirect: to.fullPath }
+    }
+  }
 })
 
 export default router

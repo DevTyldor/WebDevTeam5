@@ -45,7 +45,7 @@ function changeRating(id: number, event: Event) {
                     <td>
                         <select v-if="record.status === 'Played'" :value="record.rating"
                             @change="changeRating(record.id, $event)">
-                            <option :value="0">-</option>
+                            <option v-if="record.rating === 0" :value="0">-</option>
                             <option :value="1">1</option>
                             <option :value="2">2</option>
                             <option :value="3">3</option>

@@ -20,6 +20,7 @@ export interface ShelfResponseDto {
   games: {
     id: number;
     title: string;
+    image: string;
   }[];
 }
 

@@ -1,26 +1,29 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useCollection } from '../../composables/useCollection'
-import ShelfGamesTable from './ShelfGamesTable.vue'
+import type { Shelf } from '../../types/Shelf'
 
 const route = useRoute()
-const { loading, error, fetchCollection, getShelf, getShelfGames } = useCollection()
+const { getPublicShelf } = useCollection()
 
 const shelfId = Number(route.params.id)
 
-const shelf = computed(() => getShelf(shelfId))
-const shelfGames = computed(() => getShelfGames(shelfId))
+const shelf = ref<Shelf | null>(null)
+const loading = ref<boolean>(true)
 
-onMounted(() => {
-    fetchCollection()
+onMounted(async () => {
+    const result = await getPublicShelf(shelfId)
+    if (result) {
+        shelf.value = result
+    }
+    loading.value = false
 })
 </script>
 
 <template>
-    <p v-if="loading" class="notice">Loading games...</p>
-    <p v-else-if="error" class="notice error">{{ error }}</p>
-    <div v-else-if="shelf && shelf.isPublic">
+    <p v-if="loading" class="notice">Loading shelf...</p>
+    <div v-else-if="shelf">
         <!-- Shelf info -->
         <section>
             <div class="section-title">
@@ -40,7 +43,27 @@ onMounted(() => {
                 <h2>Games on this shelf</h2>
             </div>
 
-            <ShelfGamesTable :records="shelfGames" :can-remove="false" />
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Image</th>
+                            <th>Game</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="game in shelf.games" :key="game.id">
+                            <td>
+                                <img v-if="game.image" :src="game.image" width="60">
+                            </td>
+                            <td>{{ game.title }}</td>
+                        </tr>
+                        <tr v-if="shelf.games.length === 0">
+                            <td colspan="2">No games on this shelf yet</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
         </section>
     </div>
 

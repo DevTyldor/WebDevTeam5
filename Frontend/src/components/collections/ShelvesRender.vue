@@ -4,10 +4,10 @@ import { useCollection } from '../../composables/useCollection'
 import ShelvesTable from './ShelvesTable.vue'
 import ShelfForm from './ShelfForm.vue'
 
-const { myShelves, loading, error, initGames, addShelf, deleteShelf } = useCollection()
+const { myShelves, loading, error, fetchCollection, addShelf, deleteShelf } = useCollection()
 
 onMounted(() => {
-    initGames()
+    fetchCollection()
 })
 </script>
 

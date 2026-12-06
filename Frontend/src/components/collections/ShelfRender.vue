@@ -7,11 +7,10 @@ import ShelfGameForm from './ShelfGameForm.vue'
 
 const route = useRoute()
 const {
-    me,
     myGames,
     loading,
     error,
-    initGames,
+    fetchCollection,
     getShelf,
     getShelfGames,
     addToShelf,
@@ -32,14 +31,14 @@ function handleRemove(gameId: number) {
 }
 
 onMounted(() => {
-    initGames()
+    fetchCollection()
 })
 </script>
 
 <template>
     <p v-if="loading" class="notice">Loading games...</p>
     <p v-else-if="error" class="notice error">{{ error }}</p>
-    <div v-else-if="shelf && shelf.owner === me">
+    <div v-else-if="shelf">
         <section>
             <div class="section-title">
                 <h2>{{ shelf.name }}</h2>

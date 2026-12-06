@@ -1,8 +1,14 @@
 export interface Shelf {
   id: number
-  owner: string
+  owner?: {
+    id: number
+    name: string
+  }
   name: string
   description: string
   isPublic: boolean
-  gameIds: number[]
+  games: {
+    id: number
+    title: string
+  }[]
 }

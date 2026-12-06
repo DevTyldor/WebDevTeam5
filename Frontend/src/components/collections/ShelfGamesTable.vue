@@ -11,7 +11,7 @@ const emit = defineEmits<{
     remove: [gameId: number]
 }>()
 
-const { getTitle, getImage } = useCollection()
+const { getImage } = useCollection()
 </script>
 
 <template>
@@ -30,14 +30,14 @@ const { getTitle, getImage } = useCollection()
             <tbody>
                 <tr v-for="record in records" :key="record.id">
                     <td>
-                        <img v-if="getImage(record.gameId)" :src="getImage(record.gameId)" width="60">
+                        <img v-if="getImage(record.game.id)" :src="getImage(record.game.id)" width="60">
                     </td>
-                    <td>{{ getTitle(record.gameId) }}</td>
+                    <td>{{ record.game.title }}</td>
                     <td>{{ record.status }}</td>
                     <td>{{ record.plays }}</td>
                     <td>{{ record.rating > 0 ? record.rating : '' }}</td>
                     <td v-if="canRemove">
-                        <button type="button" class="btn btn-secondary" @click="emit('remove', record.gameId)">Remove</button>
+                        <button type="button" class="btn btn-secondary" @click="emit('remove', record.game.id)">Remove</button>
                     </td>
                 </tr>
                 <tr v-if="records.length === 0">

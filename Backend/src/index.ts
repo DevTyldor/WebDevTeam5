@@ -22,6 +22,7 @@ import { AppDataSource } from "./data-source.js";
 import { seedGameSessions } from "./utils/sessionSeeder.js";
 import { seedGames } from "./utils/gameSeeder.js";
 import { seedUsers } from "./utils/userSeeder.js";
+import { seedCollections } from "./utils/collectionSeeder.js";
 const app = express();
 const PORT = 3000;
 
@@ -36,6 +37,7 @@ AppDataSource.initialize()
     await seedGameSessions();
     await seedGames();
     await seedUsers();
+    await seedCollections();
 
     app.set("view engine", "ejs");
     app.set("views", path.join(__dirname, "views"));

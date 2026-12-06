@@ -207,19 +207,49 @@ export function useCollection() {
     return records.value.filter(r => shelf.games.some(game => game.id === r.game.id))
   }
 
-  function addShelf(name: string, description: string, isPublic: boolean) {
-    const newShelf: Shelf = {
-      id: Date.now(),
-      name,
-      description,
-      isPublic,
-      games: []
+  async function addShelf(name: string, description: string, isPublic: boolean) {
+    if (loading.value) return
+
+    loading.value = true
+    error.value = null
+
+    try {
+      const created = await request<Shelf>('/api/shelves', {
+        method: 'POST',
+        body: JSON.stringify({ name, description, isPublic }),
+      })
+      shelves.value.push(created)
+    } catch (err) {
+      if (err instanceof Error) {
+        error.value = err.message
+      } else {
+        error.value = 'An unknown error occurred'
+      }
+    } finally {
+      loading.value = false
     }
-    shelves.value.push(newShelf)
   }
 
-  function deleteShelf(id: number) {
-    shelves.value = shelves.value.filter(s => s.id !== id)
+  async function deleteShelf(id: number) {
+    if (loading.value) return
+
+    loading.value = true
+    error.value = null
+
+    try {
+      await request<void>(`/api/shelves/${id}`, {
+        method: 'DELETE',
+      })
+      shelves.value = shelves.value.filter(shelf => shelf.id !== id)
+    } catch (err) {
+      if (err instanceof Error) {
+        error.value = err.message
+      } else {
+        error.value = 'An unknown error occurred'
+      }
+    } finally {
+      loading.value = false
+    }
   }
 
   function addToShelf(shelfId: number, gameId: number) {

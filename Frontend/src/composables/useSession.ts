@@ -267,6 +267,10 @@ export function useSessions() {
 
     if (!session) return "Session not found.";
 
+    if (session.status === "Cancelled") {
+      return "Cancelled sessions cannot be edited.";
+    }
+
     const validationError = validateSession(
       session.name,
       input.date,

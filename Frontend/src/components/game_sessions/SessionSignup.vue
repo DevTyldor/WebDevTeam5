@@ -31,6 +31,19 @@ onMounted(() => {
         <main class="container">
             <p v-if="loading && !currentSession">Loading...</p>
 
+            <p v-if="loading && !currentSession">Loading...</p>
+
+            <section v-else-if="currentSession && currentSession.status === 'Cancelled'">
+                <h2>Session cancelled</h2>
+                <p class="error" role="alert">
+                    This session has been cancelled and you can no longer sign up for it.
+                </p>
+
+                <RouterLink :to="`/view-session/${currentSession.id}`" class="btn btn-primary">
+                    Back to session
+                </RouterLink>
+            </section>
+
             <section v-else-if="currentSession">
                 <div class="card card-hover">
                     <div class="game-box">

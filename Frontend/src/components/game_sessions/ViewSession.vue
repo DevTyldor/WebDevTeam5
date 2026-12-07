@@ -140,7 +140,8 @@ onMounted(() => {
                         Sign up
                     </RouterLink>
 
-                    <RouterLink :to="`/edit-session/${currentSession.id}`" class="btn btn-primary">
+                    <RouterLink v-if="currentSession.status !== 'Cancelled'" :to="`/edit-session/${currentSession.id}`"
+                        class="btn btn-primary">
                         Edit session
                     </RouterLink>
 

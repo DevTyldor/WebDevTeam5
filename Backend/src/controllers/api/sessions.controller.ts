@@ -3,6 +3,8 @@ import { AppDataSource } from "../../data-source.js";
 import { Session } from "../../models/game_sessions/Session.js";
 import { SessionSignup } from "../../models/game_sessions/Signup.js";
 import { SessionGame } from "../../models/game_sessions/SessionGame.js";
+import { validateCreateSession, toSessionDto } from "../../dtos/session.dto.js";
+import type { CreateSessionDto } from "../../dtos/session.dto.js";
 
 import {
   isNonEmptyString,
@@ -12,8 +14,6 @@ import {
 } from "../../validators/sessionValidators.js";
 
 const sessionRepository = AppDataSource.getRepository(Session);
-const signupRepository = AppDataSource.getRepository(SessionSignup);
-const gameRepository = AppDataSource.getRepository(SessionGame);
 
 export async function getAllSessions(req: Request, res: Response) {
   const sessions = await sessionRepository.find({
@@ -23,7 +23,8 @@ export async function getAllSessions(req: Request, res: Response) {
     },
   });
 
-  res.status(200).json(sessions);
+  const response = sessions.map(toSessionDto);
+  res.status(200).json(response);
 }
 
 export async function getSession(req: Request, res: Response) {
@@ -46,75 +47,32 @@ export async function getSession(req: Request, res: Response) {
     return res.status(404).json({ message: "Session not found" });
   }
 
-  return res.status(200).json(session);
+  return res.status(200).json(toSessionDto(session));
 }
 
 export async function addSession(req: Request, res: Response) {
-  let {
-    name,
-    description,
-    host,
-    date,
-    time,
-    place,
-    capacity: unValidatedCapacity,
-  } = req.body ?? {};
+  const validation = validateCreateSession(req.body);
 
-  if (!isNonEmptyString(name)) {
-    return res.status(400).json({ message: "invalid name" });
+  if (!validation.isValid) {
+    return res.status(400).json({ errors: validation.errors });
   }
 
-  if (!isNonEmptyString(description)) {
-    return res.status(400).json({ message: "invalid description" });
-  }
-
-  // in the future this will automatically set the host as the current authenticated member.
-  if (!isNonEmptyString(host)) {
-    host = "Hardcoded host";
-    //return res.status(400).json({ message: "invalid host" });
-  }
-
-  if (!isValidSessionDate(date)) {
-    return res.status(400).json({ message: "invalid date" });
-  }
-
-  if (!isValidSessionTime(time)) {
-    return res.status(400).json({ message: "invalid time" });
-  }
-
-  const allowedPlaces = [
-    "Club room",
-    "Community centre",
-    "Library meeting room",
-    "Game café",
-    "Home",
-  ];
-
-  if (!isNonEmptyString(place) || !allowedPlaces.includes(place.trim())) {
-    return res.status(400).json({ message: "invalid place" });
-  }
-  const capacity = validateCapacity(unValidatedCapacity);
-
-  if (capacity === null) {
-    return res.status(400).json({ message: "invalid capacity" });
-  }
+  const dto: CreateSessionDto = req.body;
 
   const session = sessionRepository.create({
-    name: name.trim(),
-    description: description.trim(),
-    host: host.trim(),
-    date,
-    time,
-    place: place.trim(),
-    capacity,
+    name: dto.name.trim(),
+    description: dto.description.trim(),
+    host: dto.host.trim(),
+    date: dto.date,
+    time: dto.time,
+    place: dto.place.trim(),
+    capacity: dto.capacity,
     status: "open",
   });
 
   const savedSession = await sessionRepository.save(session);
   console.log(`Successfully saved session: ${savedSession.name}`);
-  return res
-    .status(201)
-    .json({ message: `Successfully created session: ${savedSession.name}` });
+  return res.status(201).json(toSessionDto(savedSession));
 }
 
 export async function editSession(req: Request, res: Response) {
@@ -124,13 +82,7 @@ export async function editSession(req: Request, res: Response) {
     return res.status(400).json({ message: "Invalid session ID" });
   }
 
-  let {
-    host,
-    date,
-    time,
-    place,
-    capacity: unValidatedCapacity,
-  } = req.body ?? {};
+  let { host, date, time, place, capacity: unValidatedCapacity } = req.body ?? {};
 
   if (!isNonEmptyString(host)) {
     host = "Hardcoded host";
@@ -169,9 +121,7 @@ export async function editSession(req: Request, res: Response) {
   }
 
   if (session.status === "cancelled") {
-    return res
-      .status(403)
-      .json({ message: "You are unauthorized to edit a cancelled session." });
+    return res.status(403).json({ message: "You are unauthorized to edit a cancelled session." });
   }
 
   await sessionRepository.update(paramId, {
@@ -224,9 +174,7 @@ export async function deleteSession(req: Request, res: Response) {
 
   await sessionRepository.delete(session.id);
 
-  return res
-    .status(200)
-    .json({ message: `Successfully deleted ${session.name}` });
+  return res.status(200).json({ message: `Successfully deleted ${session.name}` });
 }
 
 // TODO: implement this once a central member system exists over gameshelf as a whole, not just game sessions.

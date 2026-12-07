@@ -1,9 +1,8 @@
-
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useSessions } from '@/composables/useSession'
 
-const { createSession, goToSessions } = useSessions()
+const { loading, createSession, goToSessions } = useSessions()
 
 const sessionName = ref('')
 const sessionDate = ref('')
@@ -13,8 +12,8 @@ const sessionCapacity = ref<number | null>(null)
 
 const error = ref('')
 
-function submitSession() {
-    error.value = createSession({
+async function submitSession() {
+    error.value = await createSession({
         name: sessionName.value,
         date: sessionDate.value,
         time: sessionTime.value,
@@ -45,30 +44,17 @@ function cancel() {
 
                         <div>
                             <h3>
-                                <input
-                                    v-model="sessionName"
-                                    type="text"
-                                    placeholder="Enter session name"
-                                    required
-                                >
+                                <input v-model="sessionName" type="text" placeholder="Enter session name" required>
                             </h3>
 
                             <p>
                                 <strong>Enter date:</strong>
-                                <input
-                                    v-model="sessionDate"
-                                    type="date"
-                                    required
-                                >
+                                <input v-model="sessionDate" type="date" required>
                             </p>
 
                             <p><strong>Enter time:</strong></p>
                             <p>
-                                <input
-                                    v-model="sessionTime"
-                                    type="time"
-                                    required
-                                >
+                                <input v-model="sessionTime" type="time" required>
                             </p>
 
                             <p><strong>Enter place:</strong></p>
@@ -84,14 +70,8 @@ function cancel() {
 
                             <p><strong>Enter capacity:</strong></p>
                             <p>
-                                <input
-                                    v-model.number="sessionCapacity"
-                                    type="number"
-                                    min="1"
-                                    step="1"
-                                    placeholder="Enter capacity"
-                                    required
-                                >
+                                <input v-model.number="sessionCapacity" type="number" min="1" step="1"
+                                    placeholder="Enter capacity" required>
                             </p>
 
                             <p v-if="error" class="error" role="alert">
@@ -103,19 +83,11 @@ function cancel() {
             </section>
 
             <div class="flex gap-sm">
-                <button
-                    type="button"
-                    class="btn btn-primary"
-                    @click="submitSession"
-                >
+                <button type="button" class="btn btn-primary" :disabled="loading" @click="submitSession">
                     Create session
                 </button>
 
-                <button
-                    type="button"
-                    class="btn btn-danger"
-                    @click="cancel"
-                >
+                <button type="button" class="btn btn-danger" @click="cancel">
                     Cancel
                 </button>
             </div>

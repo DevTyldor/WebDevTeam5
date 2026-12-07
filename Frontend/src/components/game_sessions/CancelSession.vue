@@ -1,12 +1,22 @@
-
 <script setup lang="ts">
+import { onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { useSessions } from '@/composables/useSession'
+
+const route = useRoute()
 
 const {
     currentSession,
+    loading,
+    error,
+    fetchSession,
     cancelSession,
     goToSessions
 } = useSessions()
+
+onMounted(() => {
+    fetchSession(Number(route.params.id))
+})
 </script>
 
 <template>
@@ -28,7 +38,9 @@ const {
                     </div>
                 </div>
 
-                <div v-if="currentSession" class="card card-hover">
+                <p v-if="loading && !currentSession">Loading...</p>
+
+                <div v-else-if="currentSession" class="card card-hover">
                     <div class="game-box">
                         <div class="game-icon">🎲</div>
 
@@ -52,13 +64,10 @@ const {
                             </p>
 
                             <p>
-                                <span
-                                    class="badge"
-                                    :class="{
-                                        rejected: currentSession.status === 'Cancelled',
-                                        approved: currentSession.status !== 'Cancelled'
-                                    }"
-                                >
+                                <span class="badge" :class="{
+                                    rejected: currentSession.status === 'Cancelled',
+                                    approved: currentSession.status !== 'Cancelled'
+                                }">
                                     {{ currentSession.status }}
                                 </span>
                             </p>
@@ -70,21 +79,17 @@ const {
                     Session not found.
                 </p>
 
+                <p v-if="error" class="error" role="alert">
+                    {{ error }}
+                </p>
+
                 <div class="flex gap-sm">
-                    <button
-                        v-if="currentSession && currentSession.status !== 'Cancelled'"
-                        type="button"
-                        class="btn btn-danger"
-                        @click="cancelSession"
-                    >
+                    <button v-if="currentSession && currentSession.status !== 'Cancelled'" type="button"
+                        class="btn btn-danger" :disabled="loading" @click="cancelSession">
                         Confirm cancellation
                     </button>
 
-                    <button
-                        type="button"
-                        class="btn btn-secondary"
-                        @click="goToSessions"
-                    >
+                    <button type="button" class="btn btn-secondary" @click="goToSessions">
                         Back to sessions
                     </button>
                 </div>

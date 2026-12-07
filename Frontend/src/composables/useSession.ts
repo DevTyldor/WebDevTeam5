@@ -1,15 +1,26 @@
 import { ref, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { mockSessions } from "@/data/mockSessions";
+import { useAPI } from "./useAPI";
 import type { Session } from "@/types/game_session/Session";
 import type { SessionSignup } from "@/types/game_session/Signup";
 
-const sessions = ref<Session[]>(mockSessions);
+// Session as the backend sends it
+type SessionResponse = Omit<Session, "status" | "games" | "signups"> & {
+  status: string;
+  games?: Session["games"];
+  signups?: Session["signups"];
+};
+
+const sessions = ref<Session[]>([]);
+
+const loading = ref(false);
+const error = ref<string | null>(null);
 
 const currentUser = "New Member";
 const currentMemberId = "member-new";
 
 export function useSessions() {
+  const { request } = useAPI();
   const route = useRoute();
   const router = useRouter();
 
@@ -47,7 +58,6 @@ export function useSessions() {
 
   const seatsAvailable = computed(() => {
     if (!currentSession.value) return 0;
-
     return Math.max(0, currentSession.value.capacity - confirmedCount.value);
   });
 
@@ -61,7 +71,38 @@ export function useSessions() {
     return currentSignup.value !== undefined;
   });
 
+  function getErrorMessage(err: unknown) {
+    if (err instanceof Error) {
+      return err.message;
+    }
+    return "An unknown error occurred";
+  }
+
+  // Convert backend session towards frontend session --> caps changes in the status
+  function toSession(raw: SessionResponse): Session {
+    const session: Session = {
+      ...raw,
+      games: raw.games ?? [],
+      signups: raw.signups ?? [],
+      status: raw.status === "cancelled" ? "Cancelled" : "Open",
+    };
+
+    updateSessionStatus(session);
+    return session;
+  }
+
+  function upsertSession(session: Session) {
+    const index = sessions.value.findIndex((s) => s.id === session.id);
+    if (index === -1) {
+      sessions.value.push(session);
+    } else {
+      sessions.value[index] = session;
+    }
+  }
+
   function updateSessionStatus(session: Session) {
+    if (session.status === "Cancelled") return;
+
     const confirmed = session.signups.filter(
       (signup) => signup.status === "Confirmed",
     ).length;
@@ -70,11 +111,11 @@ export function useSessions() {
   }
 
   function promoteWaitingSignups(session: Session) {
-    const confirmedCount = session.signups.filter(
+    const confirmed = session.signups.filter(
       (signup) => signup.status === "Confirmed",
     ).length;
 
-    const seatsToFill = Math.max(0, session.capacity - confirmedCount);
+    const seatsToFill = Math.max(0, session.capacity - confirmed);
 
     const waiting = session.signups
       .filter((signup) => signup.status === "Waiting")
@@ -89,7 +130,7 @@ export function useSessions() {
 
   // If capacity is reduced, the most recently signed-up confirmed
   // members lose their seats first.
-  function reconcileCapacity(session: Session) {
+  function reduceCapacity(session: Session) {
     const confirmed = session.signups
       .filter((signup) => signup.status === "Confirmed")
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -129,13 +170,47 @@ export function useSessions() {
     return "";
   }
 
-  function createSession(input: {
+  async function fetchSessions() {
+    if (loading.value) return;
+
+    loading.value = true;
+    error.value = null;
+
+    try {
+      const data = await request<SessionResponse[]>("/api/sessions");
+      sessions.value = data.map(toSession);
+    } catch (err) {
+      error.value = getErrorMessage(err);
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  async function fetchSession(id: number) {
+    if (loading.value) return;
+
+    loading.value = true;
+    error.value = null;
+
+    try {
+      const data = await request<SessionResponse>(`/api/sessions/${id}`);
+      upsertSession(toSession(data));
+    } catch (err) {
+      error.value = getErrorMessage(err);
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  async function createSession(input: {
     name: string;
     date: string;
     time: string;
     place: string;
     capacity: number | null;
   }) {
+    if (loading.value) return "";
+
     const host = "Alice";
 
     const validationError = validateSession(
@@ -150,45 +225,44 @@ export function useSessions() {
 
     if (validationError) return validationError;
 
-    const id = Math.max(0, ...sessions.value.map((session) => session.id)) + 1;
+    loading.value = true;
+    error.value = null;
 
-    const newSession: Session = {
-      id,
-      name: input.name.trim(),
-      description: `A game session: ${input.name.trim()}`,
-      host,
-      date: input.date,
-      time: input.time,
-      place: input.place,
-      capacity: input.capacity!,
-      status: "Open",
-      games: [],
-      signups: [
-        {
-          id: crypto.randomUUID(),
-          sessionId: id,
-          memberId: "alice",
-          status: "Confirmed",
-          createdAt: new Date().toISOString(),
-        },
-      ],
-    };
+    try {
+      const created = await request<SessionResponse>("/api/sessions/new", {
+        method: "POST",
+        body: JSON.stringify({
+          name: input.name.trim(),
+          description: `A game session: ${input.name.trim()}`,
+          host,
+          date: input.date,
+          time: input.time,
+          place: input.place,
+          capacity: input.capacity,
+        }),
+      });
 
-    updateSessionStatus(newSession);
-
-    sessions.value.push(newSession);
-    router.push(`/view-session/${newSession.id}`);
-
-    return "";
+      const session = toSession(created);
+      sessions.value.push(session);
+      router.push(`/view-session/${session.id}`);
+      return "";
+    } catch (err) {
+      error.value = getErrorMessage(err);
+      return error.value;
+    } finally {
+      loading.value = false;
+    }
   }
 
-  function updateSession(input: {
+  async function updateSession(input: {
     date: string;
     time: string;
     place: string;
     host: string;
     capacity: number | null;
   }) {
+    if (loading.value) return "";
+
     const session = currentSession.value;
 
     if (!session) return "Session not found.";
@@ -205,19 +279,64 @@ export function useSessions() {
 
     if (validationError) return validationError;
 
-    session.date = input.date;
-    session.time = input.time;
-    session.place = input.place;
-    session.host = input.host;
-    session.capacity = input.capacity!;
+    loading.value = true;
+    error.value = null;
 
-    reconcileCapacity(session);
+    try {
+      await request<SessionResponse>(`/api/sessions/${session.id}/edit`, {
+        method: "POST",
+        body: JSON.stringify({
+          host: input.host,
+          date: input.date,
+          time: input.time,
+          place: input.place,
+          capacity: input.capacity,
+        }),
+      });
 
-    router.push(`/view-session/${session.id}`);
+      // Backend returns the session as it was before the update, so apply the changes locally
+      session.date = input.date;
+      session.time = input.time;
+      session.place = input.place;
+      session.host = input.host;
+      session.capacity = input.capacity!;
 
-    return "";
+      reduceCapacity(session);
+
+      router.push(`/view-session/${session.id}`);
+      return "";
+    } catch (err) {
+      error.value = getErrorMessage(err);
+      return error.value;
+    } finally {
+      loading.value = false;
+    }
   }
 
+  async function cancelSession() {
+    if (loading.value) return;
+
+    const session = currentSession.value;
+
+    if (!session) return;
+
+    loading.value = true;
+    error.value = null;
+
+    try {
+      await request<{ message: string }>(`/api/sessions/${session.id}/cancel`, {
+        method: "POST",
+      });
+      session.status = "Cancelled";
+      router.push(`/view-session/${session.id}`);
+    } catch (err) {
+      error.value = getErrorMessage(err);
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  // TODO: use the API once the backend has signup endpoints
   function signup(gameId?: number) {
     const session = currentSession.value;
 
@@ -247,6 +366,7 @@ export function useSessions() {
     router.push(`/view-session/${session.id}`);
   }
 
+  // TODO: use the API once the backend has signup endpoints
   function cancelSignup() {
     const session = currentSession.value;
 
@@ -256,14 +376,9 @@ export function useSessions() {
       (signup) => signup.memberId === currentMemberId,
     );
 
-    if (signupIndex === -1) {
-      router.push(`/view-session/${session.id}`);
-      return;
-    }
-
     const signup = session.signups[signupIndex];
 
-    if (!signup) {
+    if (signupIndex === -1 || !signup) {
       router.push(`/view-session/${session.id}`);
       return;
     }
@@ -279,22 +394,14 @@ export function useSessions() {
     router.push(`/view-session/${session.id}`);
   }
 
-  function cancelSession() {
-    const session = currentSession.value;
-
-    if (!session) return;
-
-    session.status = "Cancelled";
-
-    router.push(`/view-session/${session.id}`);
-  }
-
   function goToSessions() {
     router.push("/sessions");
   }
 
   return {
     sessions,
+    loading,
+    error,
     currentUser,
     hosts,
     places,
@@ -303,14 +410,16 @@ export function useSessions() {
     waitingSignups,
     confirmedCount,
     seatsAvailable,
+    isSignedUp,
+    currentSignup,
     getSession,
+    fetchSessions,
+    fetchSession,
     createSession,
     updateSession,
+    cancelSession,
     signup,
     cancelSignup,
     goToSessions,
-    isSignedUp,
-    cancelSession,
-    currentSignup
   };
 }

@@ -1,7 +1,9 @@
-
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { useSessions } from '@/composables/useSession'
+
+const route = useRoute()
 
 const {
     currentSession,
@@ -10,18 +12,26 @@ const {
     waitingSignups,
     currentSignup,
     isSignedUp,
+    loading,
+    fetchSession,
     signup,
     cancelSignup
 } = useSessions()
 
 // Temporary catalogue IDs; replace with real game IDs.
 const selectedGame = ref<number | ''>('')
+
+onMounted(() => {
+    fetchSession(Number(route.params.id))
+})
 </script>
 
 <template>
     <div class="session-signup-page">
         <main class="container">
-            <section v-if="currentSession">
+            <p v-if="loading && !currentSession">Loading...</p>
+
+            <section v-else-if="currentSession">
                 <div class="card card-hover">
                     <div class="game-box">
                         <div class="game-icon">🎲</div>
@@ -42,14 +52,11 @@ const selectedGame = ref<number | ''>('')
                         {{ confirmedCount }}/{{ currentSession.capacity }} Confirmed
                     </p>
 
-                    <span
-                        class="badge"
-                        :class="{
-                            approved: currentSession.status === 'Open',
-                            rejected: currentSession.status === 'Full'
-                                || currentSession.status === 'Cancelled'
-                        }"
-                    >
+                    <span class="badge" :class="{
+                        approved: currentSession.status === 'Open',
+                        rejected: currentSession.status === 'Full'
+                            || currentSession.status === 'Cancelled'
+                    }">
                         {{ currentSession.status }}
                     </span>
 
@@ -66,37 +73,24 @@ const selectedGame = ref<number | ''>('')
                     </p>
                 </div>
 
-                <div
-                    v-if="waitingSignups.length > 0"
-                    class="card"
-                >
+                <div v-if="waitingSignups.length > 0" class="card">
                     <h3>Waiting list</h3>
                     <p>{{ waitingSignups.length }} member(s) waiting</p>
 
                     <ol>
-                        <li
-                            v-for="(signupEntry, index) in waitingSignups"
-                            :key="signupEntry.id"
-                        >
+                        <li v-for="(signupEntry, index) in waitingSignups" :key="signupEntry.id">
                             {{ index + 1 }}. {{ signupEntry.memberId }}
                         </li>
                     </ol>
                 </div>
 
-                <div
-                    v-if="!isSignedUp && currentSession.status !== 'Cancelled'"
-                    class="card card-hover"
-                >
+                <div v-if="!isSignedUp && currentSession.status !== 'Cancelled'" class="card card-hover">
                     <div class="game-box">
                         <div class="game-icon">🎲</div>
                         <div>
                             <h3>Bring a game</h3>
 
-                            <select
-                                v-model="selectedGame"
-                                name="game"
-                                id="game"
-                            >
+                            <select v-model="selectedGame" name="game" id="game">
                                 <option value="">I won't bring a game</option>
                                 <option :value="1">Catan</option>
                                 <option :value="2">Gloomhaven</option>
@@ -105,10 +99,7 @@ const selectedGame = ref<number | ''>('')
                     </div>
                 </div>
 
-                <div
-                    v-if="currentSignup"
-                    class="card"
-                >
+                <div v-if="currentSignup" class="card">
                     <h3>Your signup</h3>
 
                     <p>
@@ -127,31 +118,18 @@ const selectedGame = ref<number | ''>('')
                 </div>
 
                 <div class="flex gap-sm">
-                    <button
-                        v-if="!isSignedUp && currentSession.status !== 'Cancelled'"
-                        type="button"
-                        class="btn btn-primary"
-                        @click="signup(
+                    <button v-if="!isSignedUp && currentSession.status !== 'Cancelled'" type="button"
+                        class="btn btn-primary" @click="signup(
                             selectedGame === '' ? undefined : selectedGame
-                        )"
-                    >
+                        )">
                         {{ seatsAvailable > 0 ? 'Sign up' : 'Join waiting list' }}
                     </button>
 
-                    <button
-                        v-if="isSignedUp"
-                        type="button"
-                        class="btn btn-danger"
-                        @click="cancelSignup"
-                    >
+                    <button v-if="isSignedUp" type="button" class="btn btn-danger" @click="cancelSignup">
                         Cancel signup
                     </button>
 
-                    <RouterLink
-                        v-else
-                        :to="`/view-session/${currentSession.id}`"
-                        class="btn btn-secondary"
-                    >
+                    <RouterLink v-else :to="`/view-session/${currentSession.id}`" class="btn btn-secondary">
                         Back to session
                     </RouterLink>
                 </div>

@@ -1,13 +1,18 @@
-
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { useSessions } from '@/composables/useSession'
+
+const route = useRoute()
 
 const {
     currentSession,
     confirmedSignups,
     waitingSignups,
-    confirmedCount
+    confirmedCount,
+    loading,
+    error,
+    fetchSession
 } = useSessions()
 
 const gamesWithSuitability = computed(() => {
@@ -16,12 +21,22 @@ const gamesWithSuitability = computed(() => {
         enoughPlayers: confirmedCount.value >= game.minPlayers
     }))
 })
+
+onMounted(() => {
+    // Skip the fetch if the session is already loaded, so local signups
+    // made on the signup page are not overwritten.
+    if (!currentSession.value) {
+        fetchSession(Number(route.params.id))
+    }
+})
 </script>
 
 <template>
     <div class="view-session-page">
         <main class="container">
-            <section v-if="currentSession">
+            <p v-if="loading && !currentSession">Loading...</p>
+
+            <section v-else-if="currentSession">
                 <div class="section-title">
                     <div>
                         <h2>Session Details</h2>
@@ -54,14 +69,11 @@ const gamesWithSuitability = computed(() => {
                             {{ confirmedCount }}/{{ currentSession.capacity }} Confirmed
                         </p>
 
-                        <span
-                            class="badge"
-                            :class="{
-                                approved: currentSession.status === 'Open',
-                                rejected: currentSession.status === 'Full'
-                                    || currentSession.status === 'Cancelled'
-                            }"
-                        >
+                        <span class="badge" :class="{
+                            approved: currentSession.status === 'Open',
+                            rejected: currentSession.status === 'Full'
+                                || currentSession.status === 'Cancelled'
+                        }">
                             {{ currentSession.status }}
                         </span>
                     </div>
@@ -70,10 +82,7 @@ const gamesWithSuitability = computed(() => {
                         <h4>Waiting list</h4>
 
                         <ol v-if="waitingSignups.length">
-                            <li
-                                v-for="signup in waitingSignups"
-                                :key="signup.id"
-                            >
+                            <li v-for="signup in waitingSignups" :key="signup.id">
                                 {{ signup.memberId }}
                             </li>
                         </ol>
@@ -88,17 +97,11 @@ const gamesWithSuitability = computed(() => {
                             <h4>Games</h4>
 
                             <ul>
-                                <li
-                                    v-for="(game, index) in gamesWithSuitability"
-                                    :key="`${game.name}-${index}`"
-                                >
+                                <li v-for="(game, index) in gamesWithSuitability" :key="`${game.name}-${index}`">
                                     {{ game.name }}
                                     ({{ game.minPlayers }}–{{ game.maxPlayers }} players)
 
-                                    <span
-                                        v-if="game.enoughPlayers"
-                                        class="badge approved"
-                                    >
+                                    <span v-if="game.enoughPlayers" class="badge approved">
                                         ✓ Enough players
                                     </span>
                                 </li>
@@ -113,10 +116,7 @@ const gamesWithSuitability = computed(() => {
                             <h4>Confirmed participants</h4>
 
                             <ol v-if="confirmedSignups.length">
-                                <li
-                                    v-for="signup in confirmedSignups"
-                                    :key="signup.id"
-                                >
+                                <li v-for="signup in confirmedSignups" :key="signup.id">
                                     {{ signup.memberId }}
 
                                     <span v-if="signup.gameId">
@@ -130,27 +130,22 @@ const gamesWithSuitability = computed(() => {
                     </div>
                 </div>
 
+                <p v-if="error" class="error" role="alert">
+                    {{ error }}
+                </p>
+
                 <div class="flex gap-sm">
-                    <RouterLink
-                        v-if="currentSession.status !== 'Cancelled'"
-                        :to="`/session-signup/${currentSession.id}`"
-                        class="btn btn-primary"
-                    >
+                    <RouterLink v-if="currentSession.status !== 'Cancelled'"
+                        :to="`/session-signup/${currentSession.id}`" class="btn btn-primary">
                         Sign up
                     </RouterLink>
 
-                    <RouterLink
-                        :to="`/edit-session/${currentSession.id}`"
-                        class="btn btn-primary"
-                    >
+                    <RouterLink :to="`/edit-session/${currentSession.id}`" class="btn btn-primary">
                         Edit session
                     </RouterLink>
 
-                    <RouterLink
-                        v-if="currentSession.status !== 'Cancelled'"
-                        :to="`/cancel-session/${currentSession.id}`"
-                        class="btn btn-danger"
-                    >
+                    <RouterLink v-if="currentSession.status !== 'Cancelled'"
+                        :to="`/cancel-session/${currentSession.id}`" class="btn btn-danger">
                         Cancel session
                     </RouterLink>
                 </div>

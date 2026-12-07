@@ -1,14 +1,18 @@
-
 <script setup lang="ts">
+import { onMounted } from 'vue'
 import { useSessions } from '@/composables/useSession'
 
-const { sessions } = useSessions()
+const { sessions, loading, error, fetchSessions } = useSessions()
 
 function getConfirmedCount(session: typeof sessions.value[number]) {
     return session.signups.filter(
         signup => signup.status === 'Confirmed'
     ).length
 }
+
+onMounted(() => {
+    fetchSessions()
+})
 </script>
 
 <template>
@@ -30,12 +34,18 @@ function getConfirmedCount(session: typeof sessions.value[number]) {
                     </div>
                 </div>
 
-                <div class="grid">
-                    <div
-                        v-for="session in sessions"
-                        :key="session.id"
-                        class="card card-hover"
-                    >
+                <p v-if="loading && sessions.length === 0">Loading...</p>
+
+                <p v-else-if="error" class="error" role="alert">
+                    {{ error }}
+                </p>
+
+                <p v-else-if="sessions.length === 0">
+                    No sessions yet.
+                </p>
+
+                <div v-else class="grid">
+                    <div v-for="session in sessions" :key="session.id" class="card card-hover">
                         <div class="game-box">
                             <div class="game-icon">🎲</div>
 
@@ -49,32 +59,23 @@ function getConfirmedCount(session: typeof sessions.value[number]) {
                         </div>
 
                         <p>
-                            <span
-                                class="badge"
-                                :class="{
-                                    approved: session.status === 'Open',
-                                    rejected: session.status === 'Full'
-                                        || session.status === 'Cancelled'
-                                }"
-                            >
+                            <span class="badge" :class="{
+                                approved: session.status === 'Open',
+                                rejected: session.status === 'Full'
+                                    || session.status === 'Cancelled'
+                            }">
                                 {{ session.status }}
                             </span>
                             • {{ getConfirmedCount(session) }} / {{ session.capacity }} seats
                         </p>
 
                         <div class="flex gap-sm">
-                            <RouterLink
-                                :to="`/view-session/${session.id}`"
-                                class="btn btn-primary"
-                            >
+                            <RouterLink :to="`/view-session/${session.id}`" class="btn btn-primary">
                                 View Details
                             </RouterLink>
 
-                            <RouterLink
-                                v-if="session.status !== 'Cancelled'"
-                                :to="`/session-signup/${session.id}`"
-                                class="btn btn-secondary"
-                            >
+                            <RouterLink v-if="session.status !== 'Cancelled'" :to="`/session-signup/${session.id}`"
+                                class="btn btn-secondary">
                                 Sign Up
                             </RouterLink>
                         </div>

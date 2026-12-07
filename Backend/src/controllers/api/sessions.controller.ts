@@ -132,9 +132,7 @@ export async function editSession(req: Request, res: Response) {
     capacity,
   });
 
-  return res.status(200).json({
-    message: `Successfully updated session: ${session.name.trim()}`,
-  });
+  return res.status(200).json(toSessionDto(session));
 }
 
 export async function cancelSession(req: Request, res: Response) {

@@ -10,9 +10,7 @@ import {
 
 import { authenticateToken } from "../../middleware/auth.middleware.js";
 
-
 const router = express.Router();
-
 
 router.get("/", getAllSessions);
 router.get("/:id", getSession);

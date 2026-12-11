@@ -2,7 +2,7 @@
 import { onMounted } from 'vue'
 import { useSessions } from '@/composables/useSession'
 
-const { sessions, loading, error, fetchSessions } = useSessions()
+const { sessions, loading, error, fetchSessions, seatsAvailable } = useSessions()
 
 function getConfirmedCount(session: typeof sessions.value[number]) {
     return session.signups.filter(
@@ -76,7 +76,7 @@ onMounted(() => {
 
                             <RouterLink v-if="session.status !== 'Cancelled'" :to="`/session-signup/${session.id}`"
                                 class="btn btn-secondary">
-                                Sign Up
+                                {{ seatsAvailable > 0 ? 'Sign up' : 'Join waiting list' }}
                             </RouterLink>
                         </div>
                     </div>

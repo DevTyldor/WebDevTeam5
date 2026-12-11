@@ -53,6 +53,11 @@ const router = createRouter({
     name: 'cancel-session',
     component: () => import('@/pages/game_sessions/CancelSessionPage.vue')
     },
+    {
+      path: '/delete-session/:id',
+      name: 'delete-session',
+      component: () => import('@/pages/game_sessions/DeleteSessionPage.vue')
+    },
     // Collections
     {
       path: '/collection',

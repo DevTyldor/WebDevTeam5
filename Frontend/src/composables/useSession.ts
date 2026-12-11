@@ -16,13 +16,56 @@ const sessions = ref<Session[]>([]);
 const loading = ref(false);
 const error = ref<string | null>(null);
 
-const currentUser = "New Member";
-const currentMemberId = "member-new";
+interface CurrentUser {
+  id: number;
+  name: string;
+  email: string;
+  role: string;
+}
+
+const currentUser = ref<CurrentUser | null>(null);
+
+const currentMemberId = computed(() =>
+  currentUser.value ? String(currentUser.value.id) : "",
+);
+const currentUserName = computed(() => currentUser.value?.name ?? "");
+
+// This only decodes the payload, which is fine for frontend code.
+// https://stackoverflow.com/questions/38552003/how-to-decode-jwt-token-without-using-a-library
+function getUserIdFromToken(): number | null {
+  const token = localStorage.getItem("token");
+  if (!token) return null;
+
+  try {
+    const base64 = token.split(".")[1]!.replace(/-/g, "+").replace(/_/g, "/");
+    const payload = JSON.parse(atob(base64)) as { id?: number; exp?: number };
+
+    if (payload.exp && payload.exp * 1000 < Date.now()) return null; // expired
+    return typeof payload.id === "number" ? payload.id : null;
+  } catch {
+    return null;
+  }
+}
 
 export function useSessions() {
   const { request } = useAPI();
   const route = useRoute();
   const router = useRouter();
+
+  async function fetchCurrentUser() {
+    const id = getUserIdFromToken();
+    if (id === null) {
+      currentUser.value = null;
+      return;
+    }
+
+    try {
+      currentUser.value = await request<CurrentUser>(`/api/users/${id}`);
+    } catch (err) {
+      currentUser.value = null;
+      error.value = getErrorMessage(err);
+    }
+  }
 
   const hosts = computed(() => {
     return [...new Set(sessions.value.map((session) => session.host))];
@@ -63,7 +106,7 @@ export function useSessions() {
 
   const currentSignup = computed(() => {
     return currentSession.value?.signups.find(
-      (signup) => signup.memberId === currentMemberId,
+      (signup) => signup.memberId === currentMemberId.value,
     );
   });
 
@@ -211,7 +254,8 @@ export function useSessions() {
   }) {
     if (loading.value) return "";
 
-    const host = "Alice";
+    if (!currentUser.value) return "Please log in first.";
+    const host = currentUser.value.name;
 
     const validationError = validateSession(
       input.name,
@@ -317,6 +361,21 @@ export function useSessions() {
     }
   }
 
+  async function deleteSession() {
+    const session = currentSession.value;
+
+    if (!session) return;
+
+    try {
+      await request<{ message: string }>(`/api/sessions/${session.id}/delete`, {
+        method: "POST",
+      });
+      router.push(`/sessions`);
+    } catch (err) {
+      error.value = getErrorMessage(err);
+    }
+  }
+
   async function cancelSession() {
     if (loading.value) return;
 
@@ -340,9 +399,10 @@ export function useSessions() {
     }
   }
 
-  // TODO: use the API once the backend has signup endpoints
   function signup(gameId?: number) {
     const session = currentSession.value;
+
+    if (!currentUser.value) return;
 
     if (!session || isSignedUp.value) return;
     if (session.status === "Cancelled") return;
@@ -357,7 +417,7 @@ export function useSessions() {
     const newSignup: SessionSignup = {
       id: crypto.randomUUID(),
       sessionId: session.id,
-      memberId: currentMemberId,
+      memberId: currentMemberId.value,
       status,
       createdAt: new Date().toISOString(),
       ...(gameId !== undefined ? { gameId } : {}),
@@ -370,14 +430,13 @@ export function useSessions() {
     router.push(`/view-session/${session.id}`);
   }
 
-  // TODO: use the API once the backend has signup endpoints
   function cancelSignup() {
     const session = currentSession.value;
 
     if (!session) return;
 
     const signupIndex = session.signups.findIndex(
-      (signup) => signup.memberId === currentMemberId,
+      (signup) => signup.memberId === currentMemberId.value,
     );
 
     const signup = session.signups[signupIndex];
@@ -407,6 +466,7 @@ export function useSessions() {
     loading,
     error,
     currentUser,
+    currentUserName,
     hosts,
     places,
     currentSession,
@@ -418,10 +478,12 @@ export function useSessions() {
     currentSignup,
     getSession,
     fetchSessions,
+    fetchCurrentUser,
     fetchSession,
     createSession,
     updateSession,
     cancelSession,
+    deleteSession,
     signup,
     cancelSignup,
     goToSessions,

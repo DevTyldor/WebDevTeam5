@@ -1,5 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
+import type { UserResponseDto } from "../dtos/user.dto.js";
 import jwt from "jsonwebtoken";
+
 
 declare global {
   namespace Express {

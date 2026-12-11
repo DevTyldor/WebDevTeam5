@@ -149,6 +149,9 @@ onMounted(() => {
                         :to="`/cancel-session/${currentSession.id}`" class="btn btn-danger">
                         Cancel session
                     </RouterLink>
+                    <RouterLink :to="`/delete-session/${currentSession.id}`" class="btn btn-danger">
+                        Delete session
+                    </RouterLink>
                 </div>
             </section>
 

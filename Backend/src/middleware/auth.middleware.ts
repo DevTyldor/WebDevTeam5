@@ -24,7 +24,7 @@ function authenticateToken(req: Request, res: Response, next: NextFunction) {
 
   jwt.verify(token, process.env.JWT_SECRET as string, (error, decoded) => {
     if (error) {
-      return res.status(403).json({ message: "Invalid or expired token" });
+      return res.status(401).json({ message: "Invalid or expired token" });
     }
 
     req.user = decoded as { id: number; role: string };

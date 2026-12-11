@@ -1,10 +1,11 @@
 import type { Request, Response } from "express";
 import { AppDataSource } from "../../data-source.js";
 import { Session } from "../../models/game_sessions/Session.js";
-import { SessionSignup } from "../../models/game_sessions/Signup.js";
-import { SessionGame } from "../../models/game_sessions/SessionGame.js";
 import { validateCreateSession, toSessionDto } from "../../dtos/session.dto.js";
 import type { CreateSessionDto } from "../../dtos/session.dto.js";
+import { User } from "../../models/User.js";
+const userRepository = AppDataSource.getRepository(User);
+const sessionRepository = AppDataSource.getRepository(Session);
 
 import {
   isNonEmptyString,
@@ -13,7 +14,11 @@ import {
   validateCapacity,
 } from "../../validators/sessionValidators.js";
 
-const sessionRepository = AppDataSource.getRepository(Session);
+export async function canManageSession(req: Request, session: Session) {
+  if (req.user?.role === "committee") return true;
+  const user = await userRepository.findOneBy({ id: req.user!.id });
+  return user !== null && session.host === user.name;
+}
 
 export async function getAllSessions(req: Request, res: Response) {
   const sessions = await sessionRepository.find({
@@ -51,6 +56,10 @@ export async function getSession(req: Request, res: Response) {
 }
 
 export async function addSession(req: Request, res: Response) {
+  const user = await userRepository.findOneBy({ id: req.user!.id });
+  if (!user) return res.status(401).json({ message: "User not found" });
+
+  req.body = { ...req.body, host: user.name };
   const validation = validateCreateSession(req.body);
 
   if (!validation.isValid) {
@@ -82,11 +91,16 @@ export async function editSession(req: Request, res: Response) {
     return res.status(400).json({ message: "Invalid session ID" });
   }
 
-  let { host, date, time, place, capacity: unValidatedCapacity } = req.body ?? {};
+  let {
+    host,
+    date,
+    time,
+    place,
+    capacity: unValidatedCapacity,
+  } = req.body ?? {};
 
   if (!isNonEmptyString(host)) {
-    host = "Hardcoded host";
-    //return res.status(400).json({ message: "invalid host" });
+    return res.status(400).json({ message: "invalid host" });
   }
 
   if (!isValidSessionDate(date)) {
@@ -120,8 +134,16 @@ export async function editSession(req: Request, res: Response) {
     return res.status(404).json({ message: "Session not found" });
   }
 
+  if (!(await canManageSession(req, session))) {
+    return res
+      .status(403)
+      .json({ message: "Only the host or committee can edit this session." });
+  }
+
   if (session.status === "cancelled") {
-    return res.status(403).json({ message: "You are unauthorized to edit a cancelled session." });
+    return res
+      .status(403)
+      .json({ message: "You are unauthorized to edit a cancelled session." });
   }
 
   await sessionRepository.update(paramId, {
@@ -148,6 +170,16 @@ export async function cancelSession(req: Request, res: Response) {
     return res.status(404).json({ message: "Session not found" });
   }
 
+  if (!(await canManageSession(req, session))) {
+    return res
+      .status(403)
+      .json({ message: "Only the host or committee can cancel this session." });
+  }
+
+  if (session.status === "cancelled") {
+    return res.status(409).json({ message: "Session is already cancelled." });
+  }
+
   await sessionRepository.update(paramId, {
     status: "cancelled",
   });
@@ -172,7 +204,9 @@ export async function deleteSession(req: Request, res: Response) {
 
   await sessionRepository.delete(session.id);
 
-  return res.status(200).json({ message: `Successfully deleted ${session.name}` });
+  return res
+    .status(200)
+    .json({ message: `Successfully deleted ${session.name}` });
 }
 
 // TODO: implement this once a central member system exists over gameshelf as a whole, not just game sessions.

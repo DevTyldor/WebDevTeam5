@@ -7,6 +7,7 @@ const route = useRoute()
 
 const {
     currentSession,
+    currentUser,
     seatsAvailable,
     confirmedCount,
     waitingSignups,
@@ -29,8 +30,6 @@ onMounted(() => {
 <template>
     <div class="session-signup-page">
         <main class="container">
-            <p v-if="loading && !currentSession">Loading...</p>
-
             <p v-if="loading && !currentSession">Loading...</p>
 
             <section v-else-if="currentSession && currentSession.status === 'Cancelled'">
@@ -73,11 +72,7 @@ onMounted(() => {
                         {{ currentSession.status }}
                     </span>
 
-                    <p v-if="currentSession.status === 'Cancelled'">
-                        This session has been cancelled.
-                    </p>
-
-                    <p v-else-if="seatsAvailable > 0">
+                    <p v-if="seatsAvailable > 0">
                         {{ seatsAvailable }} seats available
                     </p>
 
@@ -91,13 +86,13 @@ onMounted(() => {
                     <p>{{ waitingSignups.length }} member(s) waiting</p>
 
                     <ol>
-                        <li v-for="(signupEntry, index) in waitingSignups" :key="signupEntry.id">
-                            {{ index + 1 }}. {{ signupEntry.memberId }}
+                        <li v-for="signupEntry in waitingSignups" :key="signupEntry.id">
+                            {{ signupEntry.memberId }}
                         </li>
                     </ol>
                 </div>
 
-                <div v-if="!isSignedUp && currentSession.status !== 'Cancelled'" class="card card-hover">
+                <div v-if="!isSignedUp" class="card card-hover">
                     <div class="game-box">
                         <div class="game-icon">🎲</div>
                         <div>
@@ -130,19 +125,21 @@ onMounted(() => {
                     </p>
                 </div>
 
+                <p v-if="!currentUser" class="error" role="alert">
+                    Please log in to sign up.
+                </p>
+
                 <div class="flex gap-sm">
-                    <button v-if="!isSignedUp && currentSession.status !== 'Cancelled'" type="button"
-                        class="btn btn-primary" @click="signup(
-                            selectedGame === '' ? undefined : selectedGame
-                        )">
+                    <button v-if="!isSignedUp" type="button" class="btn btn-primary" :disabled="!currentUser"
+                        @click="signup(selectedGame === '' ? undefined : selectedGame)">
                         {{ seatsAvailable > 0 ? 'Sign up' : 'Join waiting list' }}
                     </button>
 
-                    <button v-if="isSignedUp" type="button" class="btn btn-danger" @click="cancelSignup">
+                    <button v-else type="button" class="btn btn-danger" @click="cancelSignup">
                         Cancel signup
                     </button>
 
-                    <RouterLink v-else :to="`/view-session/${currentSession.id}`" class="btn btn-secondary">
+                    <RouterLink :to="`/view-session/${currentSession.id}`" class="btn btn-secondary">
                         Back to session
                     </RouterLink>
                 </div>

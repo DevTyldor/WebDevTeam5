@@ -154,7 +154,11 @@ export async function editSession(req: Request, res: Response) {
     capacity,
   });
 
-  return res.status(200).json(toSessionDto(session));
+  const updated = await sessionRepository.findOne({
+    where: { id: paramId },
+    relations: { games: true, signups: { game: true } },
+  });
+  return res.status(200).json(toSessionDto(updated!));
 }
 
 export async function cancelSession(req: Request, res: Response) {

@@ -2,12 +2,16 @@
 import { onMounted } from 'vue'
 import { useSessions } from '@/composables/useSession'
 
-const { sessions, loading, error, fetchSessions, seatsAvailable } = useSessions()
+const { sessions, loading, error, fetchSessions, currentUser } = useSessions()
 
 function getConfirmedCount(session: typeof sessions.value[number]) {
     return session.signups.filter(
         signup => signup.status === 'Confirmed'
     ).length
+}
+
+function getSeatsAvailable(session: typeof sessions.value[number]) {
+    return Math.max(session.capacity - getConfirmedCount(session), 0)
 }
 
 onMounted(() => {
@@ -27,7 +31,7 @@ onMounted(() => {
                         </p>
                     </div>
 
-                    <div>
+                    <div v-if="currentUser">
                         <RouterLink to="/new-session" class="btn btn-primary">
                             New Session
                         </RouterLink>
@@ -74,9 +78,9 @@ onMounted(() => {
                                 View Details
                             </RouterLink>
 
-                            <RouterLink v-if="session.status !== 'Cancelled'" :to="`/session-signup/${session.id}`"
-                                class="btn btn-secondary">
-                                {{ seatsAvailable > 0 ? 'Join waiting list' : 'Sign up' }}
+                            <RouterLink v-if="currentUser && session.status !== 'Cancelled'"
+                                :to="`/session-signup/${session.id}`" class="btn btn-secondary">
+                                {{ getSeatsAvailable(session) > 0 ? 'Sign up' : 'Join waiting list' }}
                             </RouterLink>
                         </div>
                     </div>

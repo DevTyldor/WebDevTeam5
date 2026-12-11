@@ -32,6 +32,26 @@ export function useSessions() {
   const route = useRoute();
   const router = useRouter();
 
+  const isHost = computed(
+    () =>
+      !!currentUser.value &&
+      currentSession.value?.host === currentUserName.value,
+  );
+
+  const canManageSession = computed(() => isCommittee.value || isHost.value);
+
+  const isCancelled = computed(
+    () => currentSession.value?.status === "Cancelled",
+  );
+
+  const canEditSession = computed(
+    () => canManageSession.value && !isCancelled.value,
+  );
+  const canCancelSession = computed(
+    () => canManageSession.value && !isCancelled.value,
+  );
+  const canDeleteSession = computed(() => isCommittee.value);
+
   const hosts = computed(() => {
     return [...new Set(sessions.value.map((session) => session.host))];
   });
@@ -442,6 +462,12 @@ export function useSessions() {
     seatsAvailable,
     isSignedUp,
     currentSignup,
+    isCommittee,
+    canManageSession,
+    canEditSession,
+    canCancelSession,
+    canDeleteSession,
+    isCancelled,
     getSession,
     fetchSessions,
     fetchCurrentUser,

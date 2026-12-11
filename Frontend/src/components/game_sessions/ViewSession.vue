@@ -12,6 +12,11 @@ const {
     confirmedCount,
     loading,
     error,
+    canCancelSession,
+    canDeleteSession,
+    canEditSession,
+    currentUser,
+    isCancelled,
     fetchSession
 } = useSessions()
 
@@ -135,23 +140,17 @@ onMounted(() => {
                 </p>
 
                 <div class="flex gap-sm">
-                    <RouterLink v-if="currentSession.status !== 'Cancelled'"
-                        :to="`/session-signup/${currentSession.id}`" class="btn btn-primary">
-                        Sign up
+                    <RouterLink v-if="!isCancelled && currentUser" :to="`/session-signup/${currentSession.id}`"
+                        class="btn btn-primary">Sign up</RouterLink>
+                    <RouterLink v-else-if="!isCancelled" to="/login" class="btn btn-secondary">Log in to sign up
                     </RouterLink>
 
-                    <RouterLink v-if="currentSession.status !== 'Cancelled'" :to="`/edit-session/${currentSession.id}`"
-                        class="btn btn-primary">
-                        Edit session
-                    </RouterLink>
-
-                    <RouterLink v-if="currentSession.status !== 'Cancelled'"
-                        :to="`/cancel-session/${currentSession.id}`" class="btn btn-danger">
-                        Cancel session
-                    </RouterLink>
-                    <RouterLink :to="`/delete-session/${currentSession.id}`" class="btn btn-danger">
-                        Delete session
-                    </RouterLink>
+                    <RouterLink v-if="canEditSession" :to="`/edit-session/${currentSession.id}`"
+                        class="btn btn-primary">Edit</RouterLink>
+                    <RouterLink v-if="canCancelSession" :to="`/cancel-session/${currentSession.id}`"
+                        class="btn btn-danger">Cancel session</RouterLink>
+                    <RouterLink v-if="canDeleteSession" :to="`/delete-session/${currentSession.id}`"
+                        class="btn btn-danger">Delete</RouterLink>
                 </div>
             </section>
 

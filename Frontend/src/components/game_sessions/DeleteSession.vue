@@ -28,9 +28,7 @@ onMounted(() => {
                         <h2>Delete session</h2>
 
                         <p class="subtitle">
-                            <template>
-                                Are you sure you want to delete this session?
-                            </template>
+                            Are you sure you want to delete this session?
                         </p>
                     </div>
                 </div>
@@ -81,8 +79,8 @@ onMounted(() => {
                 </p>
 
                 <div class="flex gap-sm">
-                    <button v-if="currentSession" type="button"
-                        class="btn btn-danger" :disabled="loading" @click="deleteSession">
+                    <button v-if="currentSession" type="button" class="btn btn-danger" :disabled="loading"
+                        @click="deleteSession">
                         Confirm deletion
                     </button>
 

@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { watch } from 'vue'
+import { watch, onMounted } from 'vue'
 import { RouterLink, RouterView, useRouter } from 'vue-router'
 import AppFooter from './components/layout/AppFooter.vue'
 import AppNav from './components/layout/AppNav.vue'
 import AppHeader from './components/layout/AppHeader.vue'
 import { useAuth } from './composables/useAuth'
+import { useCurrentUser } from './composables/useCurrentUser.ts'
+const { fetchCurrentUser } = useCurrentUser();
+
+onMounted(fetchCurrentUser)
 
 const router = useRouter()
 const { isLoggedIn } = useAuth()

@@ -3,6 +3,17 @@ import { useRoute, useRouter } from "vue-router";
 import { useAPI } from "./useAPI";
 import type { Session } from "@/types/game_session/Session";
 import type { SessionSignup } from "@/types/game_session/Signup";
+import { useCurrentUser } from "./useCurrentUser";
+
+const {
+  currentUser,
+  currentMemberId,
+  currentUserName,
+  isLoggedIn,
+  isCommittee,
+  fetchCurrentUser,
+  ensureCurrentUser,
+} = useCurrentUser();
 
 // Session as the backend sends it
 type SessionResponse = Omit<Session, "status" | "games" | "signups"> & {
@@ -16,56 +27,10 @@ const sessions = ref<Session[]>([]);
 const loading = ref(false);
 const error = ref<string | null>(null);
 
-interface CurrentUser {
-  id: number;
-  name: string;
-  email: string;
-  role: string;
-}
-
-const currentUser = ref<CurrentUser | null>(null);
-
-const currentMemberId = computed(() =>
-  currentUser.value ? String(currentUser.value.id) : "",
-);
-const currentUserName = computed(() => currentUser.value?.name ?? "");
-
-// This only decodes the payload, which is fine for frontend code.
-// https://stackoverflow.com/questions/38552003/how-to-decode-jwt-token-without-using-a-library
-function getUserIdFromToken(): number | null {
-  const token = localStorage.getItem("token");
-  if (!token) return null;
-
-  try {
-    const base64 = token.split(".")[1]!.replace(/-/g, "+").replace(/_/g, "/");
-    const payload = JSON.parse(atob(base64)) as { id?: number; exp?: number };
-
-    if (payload.exp && payload.exp * 1000 < Date.now()) return null; // expired
-    return typeof payload.id === "number" ? payload.id : null;
-  } catch {
-    return null;
-  }
-}
-
 export function useSessions() {
   const { request } = useAPI();
   const route = useRoute();
   const router = useRouter();
-
-  async function fetchCurrentUser() {
-    const id = getUserIdFromToken();
-    if (id === null) {
-      currentUser.value = null;
-      return;
-    }
-
-    try {
-      currentUser.value = await request<CurrentUser>(`/api/users/${id}`);
-    } catch (err) {
-      currentUser.value = null;
-      error.value = getErrorMessage(err);
-    }
-  }
 
   const hosts = computed(() => {
     return [...new Set(sessions.value.map((session) => session.host))];
@@ -254,6 +219,7 @@ export function useSessions() {
   }) {
     if (loading.value) return "";
 
+    await ensureCurrentUser();
     if (!currentUser.value) return "Please log in first.";
     const host = currentUser.value.name;
 

@@ -76,7 +76,7 @@ onMounted(() => {
 
                             <RouterLink v-if="session.status !== 'Cancelled'" :to="`/session-signup/${session.id}`"
                                 class="btn btn-secondary">
-                                {{ seatsAvailable > 0 ? 'Sign up' : 'Join waiting list' }}
+                                {{ seatsAvailable > 0 ? 'Join waiting list' : 'Sign up' }}
                             </RouterLink>
                         </div>
                     </div>

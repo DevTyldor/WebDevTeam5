@@ -63,8 +63,8 @@ export function validateCreateSession(dto: any): { isValid: boolean; errors: str
     errors.push("Capacity is required and must be a number");
   }
 
-  if(isNaN(dto.capacity) || dto.capacity < 1){
-    errors.push("Capacity must be a positive number");
+  if(isNaN(dto.capacity) || dto.capacity < 2){
+    errors.push("Capacity must be at least 2");
   }
 
   return {

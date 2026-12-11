@@ -1,13 +1,10 @@
-import { ref, computed } from "vue";
+import { computed } from "vue";
 import { useCurrentUser } from "./useCurrentUser";
-const fetchCurrentUser = useCurrentUser;
-
-const token = ref(localStorage.getItem("auth_token") || "");
-const userRole = ref(localStorage.getItem("user_role") || "");
+import { token, setToken, clearAuth } from "./authState";
 
 export function useAuth() {
+  const { isCommittee, fetchCurrentUser } = useCurrentUser();
   const isLoggedIn = computed(() => !!token.value);
-  const isCommittee = computed(() => userRole.value === "committee");
 
   async function login(email: string, password: string) {
     const response = await fetch("http://localhost:3000/api/auth/login", {
@@ -21,19 +18,12 @@ export function useAuth() {
     }
 
     const data = await response.json();
-
-    token.value = data.token;
-    userRole.value = data.user.role;
-    localStorage.setItem("auth_token", data.token);
-    localStorage.setItem("user_role", data.user.role);
+    setToken(data.token);
     await fetchCurrentUser();
   }
 
   function logout() {
-    token.value = "";
-    userRole.value = "";
-    localStorage.removeItem("auth_token");
-    localStorage.removeItem("user_role");
+    clearAuth();
   }
 
   return { token, isLoggedIn, isCommittee, login, logout };

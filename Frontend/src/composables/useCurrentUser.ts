@@ -1,27 +1,20 @@
 import { ref, computed } from "vue";
 import { useAPI } from "./useAPI";
+import { token, currentUser, type CurrentUser } from "./authState";
 
-interface CurrentUser {
-  id: number;
-  name: string;
-  email: string;
-  role: string;
-}
-
-const currentUser = ref<CurrentUser | null>(null);
 const userError = ref<string | null>(null);
 
 // This only decodes the payload, which is fine for frontend code.
 // https://stackoverflow.com/questions/38552003/how-to-decode-jwt-token-without-using-a-library
 function getUserIdFromToken(): number | null {
-  const token = localStorage.getItem("auth_token");
-  if (!token) return null;
-
+  if (!token.value) return null;
   try {
-    const base64 = token.split(".")[1]!.replace(/-/g, "+").replace(/_/g, "/");
+    const base64 = token.value
+      .split(".")[1]!
+      .replace(/-/g, "+")
+      .replace(/_/g, "/");
     const payload = JSON.parse(atob(base64)) as { id?: number; exp?: number };
-
-    if (payload.exp && payload.exp * 1000 < Date.now()) return null; // expired
+    if (payload.exp && payload.exp * 1000 < Date.now()) return null;
     return typeof payload.id === "number" ? payload.id : null;
   } catch {
     return null;

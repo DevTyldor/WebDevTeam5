@@ -15,6 +15,7 @@ export interface UpdateSessionSignupDto {
 export interface SessionSignupDto {
   id: number;
   memberId: string;
+  memberName?: string;
   status: SignupStatus;
   createdAt: string;
   sessionId: number;

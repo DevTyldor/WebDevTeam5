@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { In } from "typeorm";
 import { AppDataSource } from "../../data-source.js";
 import { Session } from "../../models/game_sessions/Session.js";
 import { validateCreateSession, toSessionDto } from "../../dtos/session.dto.js";
@@ -35,6 +36,32 @@ export async function getAllSessions(req: Request, res: Response) {
   res.status(200).json(response);
 }
 
+/*
+* get all member IDs from session DTO
+* Fetch username per member id
+* Return the session DTO with member names
+*/
+async function withMemberNames<T extends { signups?: { memberId: string }[] }>(
+  dto: T,
+): Promise<T> {
+  const signups = dto.signups ?? [];
+  if (signups.length === 0) return dto;
+
+  const ids = [...new Set(signups.map((s) => Number(s.memberId)))].filter(
+    Number.isInteger,
+  );
+  const users = await userRepository.find({ where: { id: In(ids) } });
+  const names = new Map(users.map((u) => [String(u.id), u.name]));
+
+  return {
+    ...dto,
+    signups: signups.map((s) => ({
+      ...s,
+      memberName: names.get(String(s.memberId)) ?? "Unknown member",
+    })),
+  };
+}
+
 export async function getSession(req: Request, res: Response) {
   const paramId = Number(req.params.id);
   if (!paramId || !Number.isInteger(paramId)) {
@@ -55,7 +82,7 @@ export async function getSession(req: Request, res: Response) {
     return res.status(404).json({ message: "Session not found" });
   }
 
-  return res.status(200).json(toSessionDto(session));
+  return res.status(200).json(await withMemberNames(toSessionDto(session)))
 }
 
 export async function addSession(req: Request, res: Response) {
@@ -161,7 +188,7 @@ export async function editSession(req: Request, res: Response) {
     where: { id: paramId },
     relations: { games: true, signups: { game: true } },
   });
-  return res.status(200).json(toSessionDto(updated!));
+  return res.status(200).json(await withMemberNames(toSessionDto(updated!)));
 }
 
 export async function cancelSession(req: Request, res: Response) {
@@ -216,13 +243,12 @@ export async function deleteSession(req: Request, res: Response) {
     .json({ message: `Successfully deleted ${session.name}` });
 }
 
-
 async function loadSessionDto(id: number) {
   const session = await sessionRepository.findOne({
     where: { id },
     relations: { games: true, signups: { game: true } },
   });
-  return session ? toSessionDto(session) : null;
+  return session ? await withMemberNames(toSessionDto(session)) : null;
 }
 
 async function syncSessionStatus(session: Session) {

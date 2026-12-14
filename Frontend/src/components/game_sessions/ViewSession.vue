@@ -17,6 +17,7 @@ const {
     canEditSession,
     currentUser,
     isCancelled,
+    isSignedUp,
     fetchSession
 } = useSessions()
 
@@ -27,12 +28,15 @@ const gamesWithSuitability = computed(() => {
     }))
 })
 
+function gameName(gameId: number | null | undefined) {
+    if (gameId == null) return ''
+    return currentSession.value?.games.find(game => game.id === gameId)?.name ?? ''
+}
+
 onMounted(() => {
-    // Skip the fetch if the session is already loaded, so local signups
-    // made on the signup page are not overwritten.
-    if (!currentSession.value) {
-        fetchSession(Number(route.params.id))
-    }
+    // Always refetch: the list endpoint has no member names, and
+    // signups are now stored on the server.
+    fetchSession(Number(route.params.id))
 })
 </script>
 
@@ -88,7 +92,7 @@ onMounted(() => {
 
                         <ol v-if="waitingSignups.length">
                             <li v-for="signup in waitingSignups" :key="signup.id">
-                                {{ signup.memberId }}
+                                {{ signup.memberName ?? signup.memberId }}
                             </li>
                         </ol>
 
@@ -101,8 +105,8 @@ onMounted(() => {
                         <div>
                             <h4>Games</h4>
 
-                            <ul>
-                                <li v-for="(game, index) in gamesWithSuitability" :key="`${game.name}-${index}`">
+                            <ul v-if="gamesWithSuitability.length">
+                                <li v-for="game in gamesWithSuitability" :key="game.id">
                                     {{ game.name }}
                                     ({{ game.minPlayers }}–{{ game.maxPlayers }} players)
 
@@ -111,6 +115,8 @@ onMounted(() => {
                                     </span>
                                 </li>
                             </ul>
+
+                            <p v-else>No games added to this session yet.</p>
                         </div>
                     </div>
                 </div>
@@ -122,10 +128,10 @@ onMounted(() => {
 
                             <ol v-if="confirmedSignups.length">
                                 <li v-for="signup in confirmedSignups" :key="signup.id">
-                                    {{ signup.memberId }}
+                                    {{ signup.memberName ?? signup.memberId }}
 
                                     <span v-if="signup.gameId">
-                                        → Bringing game #{{ signup.gameId }}
+                                        → Bringing {{ gameName(signup.gameId) || 'a game' }}
                                     </span>
                                 </li>
                             </ol>
@@ -141,8 +147,11 @@ onMounted(() => {
 
                 <div class="flex gap-sm">
                     <RouterLink v-if="!isCancelled && currentUser" :to="`/session-signup/${currentSession.id}`"
-                        class="btn btn-primary">Sign up</RouterLink>
-                    <RouterLink v-else-if="!isCancelled" to="/login" class="btn btn-secondary">Log in to sign up
+                        class="btn btn-primary">
+                        {{ isSignedUp ? 'Manage signup' : 'Sign up' }}
+                    </RouterLink>
+                    <RouterLink v-else-if="!isCancelled" to="/login" class="btn btn-secondary">
+                        Log in to sign up
                     </RouterLink>
 
                     <RouterLink v-if="canEditSession" :to="`/edit-session/${currentSession.id}`"
@@ -156,6 +165,7 @@ onMounted(() => {
 
             <section v-else>
                 <h2>Session not found</h2>
+                <p v-if="error" class="error" role="alert">{{ error }}</p>
                 <RouterLink to="/sessions" class="btn btn-primary">
                     Return to sessions list
                 </RouterLink>

@@ -44,7 +44,10 @@ onMounted(() => {
         <section>
             <div class="section-title">
                 <h2>My collection</h2>
-                <RouterLink to="/collection/shelves" class="btn btn-secondary">My shelves</RouterLink>
+                <div class="flex gap-sm">
+                    <RouterLink to="/collection/shelves" class="btn btn-secondary">My shelves</RouterLink>
+                    <RouterLink to="/collection/public-shelves" class="btn btn-secondary">Public shelves</RouterLink>
+                </div>
             </div>
 
             <CollectionTable :records="myGames" @play="addPlay" @rate="rateGame" @remove="removeGame" />

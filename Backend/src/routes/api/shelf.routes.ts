@@ -1,12 +1,13 @@
 import express from "express";
 import { authenticateToken } from "../../middleware/auth.middleware.js";
-import { getAllShelves, getShelfById, getPublicShelf, addShelf, addGameToShelf, removeGameFromShelf, deleteShelf } from "../../controllers/api/shelves.controller.js";
+import { getAllShelves, getShelfById, getAllPublicShelves, getPublicShelf, addShelf, addGameToShelf, removeGameFromShelf, deleteShelf } from "../../controllers/api/shelves.controller.js";
 
 const router = express.Router();
 
 router.use(authenticateToken);
 
 router.get("/", getAllShelves);
+router.get("/public", getAllPublicShelves);
 router.get("/:id", getShelfById);
 router.get("/public/:id", getPublicShelf);
 router.post("/", addShelf);

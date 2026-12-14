@@ -186,6 +186,11 @@ async function updateRecord(req: Request, res: Response) {
       return;
     }
 
+    if (dto.status === "Not played yet" && record.plays > 0) {
+      res.status(400).json({ message: "This game has already been played" });
+      return;
+    }
+
     const inProgress = await countInProgress(userId);
     const alreadyInProgress = record.status === "In progress";
     if (dto.status === "In progress" && !alreadyInProgress && inProgress >= 3) {

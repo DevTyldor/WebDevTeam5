@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '../composables/useAuth'
 
+const route = useRoute()
 const router = useRouter()
 const { login } = useAuth()
 
@@ -17,7 +18,8 @@ async function handleLogin() {
 
     try {
         await login(email.value, password.value)
-        router.push('/collection')
+        const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/collection'
+        router.push(redirect)
     } catch (err) {
         if (err instanceof Error) {
             error.value = err.message
@@ -49,7 +51,13 @@ async function handleLogin() {
 
             <p v-if="error" class="notice error">{{ error }}</p>
 
-            <button type="submit" class="btn btn-primary" :disabled="loading">Log-in</button>
+            <div class="flex gap-sm">
+                <button type="submit" class="btn btn-primary" :disabled="loading">Log-in</button>
+
+                <RouterLink :to="{ path: '/register', query: route.query }" class="btn btn-secondary">
+                    Create an account
+                </RouterLink>
+            </div>
         </form>
     </section>
 </template>

@@ -37,10 +37,10 @@ export async function getAllSessions(req: Request, res: Response) {
 }
 
 /*
-* get all member IDs from session DTO
-* Fetch username per member id
-* Return the session DTO with member names
-*/
+ * get all member IDs from session DTO
+ * Fetch username per member id
+ * Return the session DTO with member names
+ */
 async function withMemberNames<T extends { signups?: { memberId: string }[] }>(
   dto: T,
 ): Promise<T> {
@@ -82,7 +82,7 @@ export async function getSession(req: Request, res: Response) {
     return res.status(404).json({ message: "Session not found" });
   }
 
-  return res.status(200).json(await withMemberNames(toSessionDto(session)))
+  return res.status(200).json(await withMemberNames(toSessionDto(session)));
 }
 
 export async function addSession(req: Request, res: Response) {
@@ -184,11 +184,11 @@ export async function editSession(req: Request, res: Response) {
     capacity,
   });
 
-  const updated = await sessionRepository.findOne({
-    where: { id: paramId },
-    relations: { games: true, signups: { game: true } },
-  });
-  return res.status(200).json(await withMemberNames(toSessionDto(updated!)));
+  // Use the new capacity when rebalancing
+  session.capacity = capacity;
+  await rebalanceSignups(session);
+
+  return res.status(200).json(await loadSessionDto(paramId));
 }
 
 export async function cancelSession(req: Request, res: Response) {
@@ -262,6 +262,53 @@ async function syncSessionStatus(session: Session) {
   }
 }
 
+/*
+ * Makes the confirmed seats fit the capacity:
+ * - too many confirmed: the most recently confirmed go back to waiting
+ * - free seats: the earliest waiting signups are confirmed
+ */
+async function rebalanceSignups(session: Session) {
+  if (session.status === "cancelled") return;
+
+  const signups = await signupRepository.find({
+    where: { session: { id: session.id } },
+  });
+
+  const confirmed = signups
+    .filter((s) => s.status === "confirmed")
+    .sort(
+      (a, b) =>
+        (b.confirmedAt ?? b.createdAt).localeCompare(
+          a.confirmedAt ?? a.createdAt,
+        ) || b.id - a.id,
+    );
+
+  const waiting = signups
+    .filter((s) => s.status === "waiting")
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id);
+
+  const excess = confirmed.length - session.capacity;
+
+  if (excess > 0) {
+    const demoted = confirmed.slice(0, excess);
+    for (const signup of demoted) {
+      signup.status = "waiting";
+      signup.confirmedAt = null;
+    }
+    await signupRepository.save(demoted);
+  } else if (excess < 0) {
+    const now = new Date().toISOString();
+    const promoted = waiting.slice(0, -excess);
+    for (const signup of promoted) {
+      signup.status = "confirmed";
+      signup.confirmedAt = now;
+    }
+    await signupRepository.save(promoted);
+  }
+
+  await syncSessionStatus(session);
+}
+
 export async function addSignup(req: Request, res: Response) {
   const sessionId = Number(req.params.id);
   if (!Number.isInteger(sessionId) || sessionId <= 0) {
@@ -310,13 +357,13 @@ export async function addSignup(req: Request, res: Response) {
     where: { session: { id: sessionId }, status: "confirmed" },
   });
 
-  const signup = new SessionSignup(
-    memberId,
-    confirmedCount < session.capacity ? "confirmed" : "waiting",
-    new Date().toISOString(),
-  );
+  const status = confirmedCount < session.capacity ? "confirmed" : "waiting";
+  const now = new Date().toISOString();
+
+  const signup = new SessionSignup(memberId, status, now);
   signup.session = session;
   signup.game = gameId ? ({ id: gameId } as SessionGame) : null;
+  signup.confirmedAt = status === "confirmed" ? now : null;
   await signupRepository.save(signup);
 
   await syncSessionStatus(session);
@@ -344,20 +391,9 @@ export async function cancelSignup(req: Request, res: Response) {
       .json({ message: "You are not signed up for this session." });
   }
 
-  const wasConfirmed = signup.status === "confirmed";
   await signupRepository.delete(signup.id);
 
-  if (wasConfirmed && session.status !== "cancelled") {
-    const next = await signupRepository.findOne({
-      where: { session: { id: sessionId }, status: "waiting" },
-      order: { createdAt: "ASC", id: "ASC" },
-    });
-    if (next) {
-      await signupRepository.update(next.id, { status: "confirmed" });
-    }
-  }
-
-  await syncSessionStatus(session);
+  await rebalanceSignups(session);
 
   return res.status(200).json(await loadSessionDto(sessionId));
 }

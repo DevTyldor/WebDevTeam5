@@ -1,4 +1,10 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from "typeorm";
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  ManyToOne,
+  JoinColumn,
+} from "typeorm";
 
 import { Session } from "./Session.js";
 import { SessionGame } from "./SessionGame.js";
@@ -17,7 +23,13 @@ class SessionSignup {
   @Column("varchar")
   createdAt: string;
 
-  @ManyToOne(() => Session, (session) => session.signups, { nullable: false, onDelete: "CASCADE", })
+  @Column("varchar", { nullable: true })
+  confirmedAt: string | null = null;
+
+  @ManyToOne(() => Session, (session) => session.signups, {
+    nullable: false,
+    onDelete: "CASCADE",
+  })
   @JoinColumn({ name: "sessionId" })
   session!: Session;
 

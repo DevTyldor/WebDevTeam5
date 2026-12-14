@@ -289,6 +289,34 @@ export function useCollection() {
     }
   }
 
+  async function updateShelf(id: number, name: string, description: string, isPublic: boolean) {
+    if (loading.value) return
+
+    loading.value = true
+    error.value = null
+
+    try {
+      const updated = await request<Shelf>(`/api/shelves/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ name, description, isPublic }),
+      })
+      const shelf = getShelf(id)
+      if (shelf) {
+        shelf.name = updated.name
+        shelf.description = updated.description
+        shelf.isPublic = updated.isPublic
+      }
+    } catch (err) {
+      if (err instanceof Error) {
+        error.value = err.message
+      } else {
+        error.value = 'An unknown error occurred'
+      }
+    } finally {
+      loading.value = false
+    }
+  }
+
   async function deleteShelf(id: number) {
     if (loading.value) return
 
@@ -383,6 +411,7 @@ export function useCollection() {
     getPublicShelf,
     getShelfGames,
     addShelf,
+    updateShelf,
     deleteShelf,
     addToShelf,
     removeFromShelf

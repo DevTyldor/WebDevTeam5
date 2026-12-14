@@ -1,32 +1,36 @@
 <script setup lang="ts">
-import { useSessions } from '@/composables/useSession'
+import { useCurrentUser } from '@/composables/useCurrentUser'
 
-const { currentUser } = useSessions()
+const { currentUser } = useCurrentUser()
 
 const features = [
   {
     title: 'Game sessions',
     text: 'Find a game night, sign up for a seat or join the waiting list.',
     to: '/sessions',
-    action: 'Browse sessions'
+    action: 'Browse sessions',
+    requiresAuth: false
   },
   {
     title: 'Collection',
     text: 'Keep track of the games you own and organise them on shelves.',
     to: '/collection',
-    action: 'View collection'
+    action: 'View collection',
+    requiresAuth: true
   },
   {
     title: 'Wishlist',
     text: 'Save the games you want to play or buy next.',
     to: '/wishlist',
-    action: 'Open wishlist'
+    action: 'Open wishlist',
+    requiresAuth: false
   },
   {
     title: 'Lending',
     text: 'Borrow games from other members and lend out your own.',
     to: '/lending',
-    action: 'Go to lending'
+    action: 'Go to lending',
+    requiresAuth: false
   }
 ]
 </script>
@@ -61,8 +65,13 @@ const features = [
           <div v-for="feature in features" :key="feature.to" class="card card-hover">
             <h3>{{ feature.title }}</h3>
             <p>{{ feature.text }}</p>
-            <RouterLink :to="feature.to" class="btn btn-secondary">
+
+            <RouterLink v-if="!feature.requiresAuth || currentUser" :to="feature.to" class="btn btn-secondary">
               {{ feature.action }}
+            </RouterLink>
+
+            <RouterLink v-else :to="{ path: '/login', query: { redirect: feature.to } }" class="btn btn-secondary">
+              Log in to view
             </RouterLink>
           </div>
         </div>

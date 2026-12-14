@@ -1,7 +1,14 @@
 import type { Request, Response } from "express";
 import { AppDataSource } from "../../data-source.js";
 import { User } from "../../models/User.js";
-import { validateUpdateUser, type UpdateUserDto, type UserResponseDto } from "../../dtos/user.dto.js";
+import {
+  validateUpdateUser,
+  type UpdateUserDto,
+  type UserResponseDto,
+  type CreateUserDto,
+  validateCreateUser,
+} from "../../dtos/user.dto.js";
+import { hashPassword } from "../../utils/password.js";
 
 const userRepository = AppDataSource.getRepository(User);
 
@@ -46,6 +53,42 @@ async function getUserById(req: Request, res: Response) {
   };
 
   res.json(response);
+}
+
+async function registerUser(req: Request, res: Response) {
+  const validation = validateCreateUser(req.body);
+  if (!validation.isValid) {
+    res.status(400).json({ errors: validation.errors });
+    return;
+  }
+
+  const dto: CreateUserDto = req.body;
+  const name = dto.name.trim();
+  const email = dto.email.trim();
+
+  const existing = await userRepository.findOneBy({ email });
+  if (existing) {
+    res.status(409).json({ message: "Email is already taken" });
+    return;
+  }
+
+  const user = userRepository.create({
+    name,
+    email,
+    password_hash: await hashPassword(dto.password),
+    role: "member",
+  });
+
+  const savedUser = await userRepository.save(user);
+
+  const response: UserResponseDto = {
+    id: savedUser.id,
+    name: savedUser.name,
+    email: savedUser.email,
+    role: savedUser.role,
+  };
+
+  res.status(201).json(response);
 }
 
 async function updateUser(req: Request, res: Response) {
@@ -120,9 +163,4 @@ async function deleteUser(req: Request, res: Response) {
   res.status(204).send();
 }
 
-export {
-    getAllUsers,
-    getUserById,
-    updateUser,
-    deleteUser
-}
+export { getAllUsers, getUserById, updateUser, deleteUser, registerUser };

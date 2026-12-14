@@ -72,6 +72,16 @@ async function getShelfById(req: Request, res: Response) {
   res.json(toShelfResponse(shelf));
 }
 
+async function getAllPublicShelves(req: Request, res: Response) {
+  const shelves = await shelfRepository.find({
+    where: { isPublic: true },
+    relations: { owner: true, shelfGames: { game: true } },
+  });
+
+  const response: ShelfResponseDto[] = shelves.map((shelf) => toShelfResponse(shelf));
+  res.json(response);
+}
+
 async function getPublicShelf(req: Request, res: Response) {
   const paramId = Number(req.params.id);
   if (!paramId || isNaN(paramId)) {
@@ -224,6 +234,7 @@ async function deleteShelf(req: Request, res: Response) {
 export {
     getAllShelves,
     getShelfById,
+    getAllPublicShelves,
     getPublicShelf,
     addShelf,
     addGameToShelf,

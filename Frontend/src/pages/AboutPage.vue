@@ -10,7 +10,7 @@ const sections = [
   },
   {
     title: 'Collections and shelves',
-    text: 'Keep track of the games you own, sort them onto shelves and share a public shelf with other members.'
+    text: 'Keep track of the games you own with a status, play count, rating and note. You can have at most three campaign games in progress and only rate a game after playing it. Sort your games onto shelves and make a shelf public to share it with other members.'
   },
   {
     title: 'Wishlist',

@@ -9,7 +9,6 @@ const {
   currentUser,
   currentMemberId,
   currentUserName,
-  isLoggedIn,
   isCommittee,
   fetchCurrentUser,
   ensureCurrentUser,
@@ -91,7 +90,7 @@ export function useSessions() {
 
   const currentSignup = computed(() => {
     return currentSession.value?.signups.find(
-      (signup) => signup.memberId === currentMemberId.value,
+      (signup) => String(signup.memberId) === String(currentMemberId.value),
     );
   });
 
@@ -107,11 +106,18 @@ export function useSessions() {
   }
 
   // Convert backend session towards frontend session --> caps changes in the status
+  function capitalise(value: string) {
+    return value.charAt(0).toUpperCase() + value.slice(1);
+  }
+
   function toSession(raw: SessionResponse): Session {
     const session: Session = {
       ...raw,
       games: raw.games ?? [],
-      signups: raw.signups ?? [],
+      signups: (raw.signups ?? []).map((signup) => ({
+        ...signup,
+        status: capitalise(signup.status) as SessionSignup["status"],
+      })),
       status: raw.status === "cancelled" ? "Cancelled" : "Open",
     };
 
@@ -136,40 +142,6 @@ export function useSessions() {
     ).length;
 
     session.status = confirmed >= session.capacity ? "Full" : "Open";
-  }
-
-  function promoteWaitingSignups(session: Session) {
-    const confirmed = session.signups.filter(
-      (signup) => signup.status === "Confirmed",
-    ).length;
-
-    const seatsToFill = Math.max(0, session.capacity - confirmed);
-
-    const waiting = session.signups
-      .filter((signup) => signup.status === "Waiting")
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-
-    waiting.slice(0, seatsToFill).forEach((signup) => {
-      signup.status = "Confirmed";
-    });
-
-    updateSessionStatus(session);
-  }
-
-  // If capacity is reduced, the most recently signed-up confirmed
-  // members lose their seats first.
-  function reduceCapacity(session: Session) {
-    const confirmed = session.signups
-      .filter((signup) => signup.status === "Confirmed")
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-
-    const excessSeats = Math.max(0, confirmed.length - session.capacity);
-
-    confirmed.slice(0, excessSeats).forEach((signup) => {
-      signup.status = "Waiting";
-    });
-
-    promoteWaitingSignups(session);
   }
 
   function validateSession(
@@ -297,8 +269,10 @@ export function useSessions() {
 
     if (!session) return "Session not found.";
 
-    if (session.status === "Cancelled") {
-      return "Cancelled sessions cannot be edited.";
+    if (!canEditSession.value) {
+      return session.status === "Cancelled"
+        ? "Cancelled sessions cannot be edited."
+        : "Only the host or committee can edit this session.";
     }
 
     const validationError = validateSession(
@@ -317,26 +291,21 @@ export function useSessions() {
     error.value = null;
 
     try {
-      await request<SessionResponse>(`/api/sessions/${session.id}/edit`, {
-        method: "POST",
-        body: JSON.stringify({
-          host: input.host,
-          date: input.date,
-          time: input.time,
-          place: input.place,
-          capacity: input.capacity,
-        }),
-      });
+      const data = await request<SessionResponse>(
+        `/api/sessions/${session.id}/edit`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            host: input.host,
+            date: input.date,
+            time: input.time,
+            place: input.place,
+            capacity: input.capacity,
+          }),
+        },
+      );
 
-      // Backend returns the session as it was before the update, so apply the changes locally
-      session.date = input.date;
-      session.time = input.time;
-      session.place = input.place;
-      session.host = input.host;
-      session.capacity = input.capacity!;
-
-      reduceCapacity(session);
-
+      upsertSession(toSession(data));
       router.push(`/view-session/${session.id}`);
       return "";
     } catch (err) {
@@ -348,17 +317,24 @@ export function useSessions() {
   }
 
   async function deleteSession() {
-    const session = currentSession.value;
+    if (loading.value) return;
 
+    const session = currentSession.value;
     if (!session) return;
+
+    loading.value = true;
+    error.value = null;
 
     try {
       await request<{ message: string }>(`/api/sessions/${session.id}/delete`, {
         method: "POST",
       });
-      router.push(`/sessions`);
+      sessions.value = sessions.value.filter((s) => s.id !== session.id);
+      router.push("/sessions");
     } catch (err) {
       error.value = getErrorMessage(err);
+    } finally {
+      loading.value = false;
     }
   }
 
@@ -385,62 +361,59 @@ export function useSessions() {
     }
   }
 
-  function signup(gameId?: number) {
+  async function signup(gameId?: number) {
+    if (loading.value) return;
+
     const session = currentSession.value;
-
-    if (!currentUser.value) return;
-
-    if (!session || isSignedUp.value) return;
+    if (!currentUser.value || !session || isSignedUp.value) return;
     if (session.status === "Cancelled") return;
 
-    const confirmed = session.signups.filter(
-      (signup) => signup.status === "Confirmed",
-    ).length;
+    loading.value = true;
+    error.value = null;
 
-    const status: SessionSignup["status"] =
-      confirmed < session.capacity ? "Confirmed" : "Waiting";
-
-    const newSignup: SessionSignup = {
-      id: crypto.randomUUID(),
-      sessionId: session.id,
-      memberId: currentMemberId.value,
-      status,
-      createdAt: new Date().toISOString(),
-      ...(gameId !== undefined ? { gameId } : {}),
-    };
-
-    session.signups.push(newSignup);
-
-    updateSessionStatus(session);
-
-    router.push(`/view-session/${session.id}`);
+    try {
+      const data = await request<SessionResponse>(
+        `/api/sessions/${session.id}/signup`,
+        {
+          method: "POST",
+          body: JSON.stringify({ gameId: gameId ?? null }),
+        },
+      );
+      upsertSession(toSession(data));
+      router.push(`/view-session/${session.id}`);
+    } catch (err) {
+      error.value = getErrorMessage(err);
+    } finally {
+      loading.value = false;
+    }
   }
 
-  function cancelSignup() {
-    const session = currentSession.value;
+  async function cancelSignup() {
+    if (loading.value) return;
 
+    const session = currentSession.value;
     if (!session) return;
 
-    const signupIndex = session.signups.findIndex(
-      (signup) => signup.memberId === currentMemberId.value,
-    );
-
-    const signup = session.signups[signupIndex];
-
-    if (signupIndex === -1 || !signup) {
+    if (!isSignedUp.value) {
       router.push(`/view-session/${session.id}`);
       return;
     }
 
-    session.signups.splice(signupIndex, 1);
+    loading.value = true;
+    error.value = null;
 
-    if (signup.status === "Confirmed") {
-      promoteWaitingSignups(session);
-    } else {
-      updateSessionStatus(session);
+    try {
+      const data = await request<SessionResponse>(
+        `/api/sessions/${session.id}/cancel-signup`,
+        { method: "POST" },
+      );
+      upsertSession(toSession(data));
+      router.push(`/view-session/${session.id}`);
+    } catch (err) {
+      error.value = getErrorMessage(err);
+    } finally {
+      loading.value = false;
     }
-
-    router.push(`/view-session/${session.id}`);
   }
 
   function goToSessions() {

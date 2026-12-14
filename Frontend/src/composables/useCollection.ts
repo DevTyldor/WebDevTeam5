@@ -188,6 +188,32 @@ export function useCollection() {
     }
   }
 
+  async function updateNote(id: number, note: string) {
+    if (loading.value) return
+
+    loading.value = true
+    error.value = null
+
+    try {
+      const updated = await request<CollectionRecord>(`/api/collections/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ note }),
+      })
+      const record = records.value.find(record => record.id === id)
+      if (record) {
+        record.note = updated.note
+      }
+    } catch (err) {
+      if (err instanceof Error) {
+        error.value = err.message
+      } else {
+        error.value = 'An unknown error occurred'
+      }
+    } finally {
+      loading.value = false
+    }
+  }
+
   function getShelf(id: number) {
     return shelves.value.find(s => s.id === id)
   }
@@ -351,6 +377,7 @@ export function useCollection() {
     removeGame,
     addPlay,
     rateGame,
+    updateNote,
     getShelf,
     getAllPublicShelves,
     getPublicShelf,

@@ -17,7 +17,8 @@ const {
     addGame,
     removeGame,
     addPlay,
-    rateGame
+    rateGame,
+    updateNote
 } = useCollection()
 
 const gamesToAdd = computed(() => {
@@ -50,7 +51,7 @@ onMounted(() => {
                 </div>
             </div>
 
-            <CollectionTable :records="myGames" @play="addPlay" @rate="rateGame" @remove="removeGame" />
+            <CollectionTable :records="myGames" @play="addPlay" @rate="rateGame" @note="updateNote" @remove="removeGame" />
         </section>
 
         <!-- Add game to collection -->

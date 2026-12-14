@@ -205,6 +205,10 @@ async function updateRecord(req: Request, res: Response) {
     record.rating = dto.rating;
   }
 
+  if (dto.note !== undefined) {
+    record.note = dto.note;
+  }
+
   const savedRecord = await recordRepository.save(record);
   res.json(toRecordResponse(savedRecord));
 }

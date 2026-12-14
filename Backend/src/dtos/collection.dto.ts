@@ -7,6 +7,7 @@ export interface CreateRecordDto {
 export interface UpdateRecordDto {
   status?: string;
   rating?: number;
+  note?: string;
 }
 
 export interface RecordResponseDto {
@@ -62,6 +63,10 @@ export function validateUpdateRecord(dto: any): { isValid: boolean; errors: stri
     } else if (dto.rating < 1 || dto.rating > 5) {
       errors.push("Rating must be between 1 and 5");
     }
+  }
+
+  if (dto.note !== undefined && typeof dto.note !== "string") {
+    errors.push("Note must be a string");
   }
 
   return {

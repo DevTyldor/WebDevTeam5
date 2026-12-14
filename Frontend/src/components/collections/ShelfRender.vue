@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { useCollection } from '../../composables/useCollection'
 import ShelfGamesTable from './ShelfGamesTable.vue'
 import ShelfGameForm from './ShelfGameForm.vue'
+import EditShelfForm from './EditShelfForm.vue'
 
 const route = useRoute()
 const {
@@ -14,7 +15,8 @@ const {
     getShelf,
     getShelfGames,
     addToShelf,
-    removeFromShelf
+    removeFromShelf,
+    updateShelf
 } = useCollection()
 
 const shelfId = Number(route.params.id)
@@ -32,6 +34,10 @@ async function handleAdd(gameId: number) {
 
 async function handleRemove(gameId: number) {
     await removeFromShelf(shelfId, gameId)
+}
+
+async function handleSave(name: string, description: string, isPublic: boolean) {
+    await updateShelf(shelfId, name, description, isPublic)
 }
 
 onMounted(() => {
@@ -74,6 +80,15 @@ onMounted(() => {
             </div>
 
             <ShelfGameForm :records="gamesToAdd" @add="handleAdd" />
+        </section>
+
+        <!-- Edit shelf -->
+        <section>
+            <div class="section-title">
+                <h2>Edit shelf</h2>
+            </div>
+
+            <EditShelfForm :shelf="shelf" @save="handleSave" />
         </section>
     </div>
 

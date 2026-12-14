@@ -4,7 +4,7 @@ import { Shelf } from "../../models/collections/Shelf.js";
 import { ShelfGame } from "../../models/collections/ShelfGame.js";
 import { CollectionRecord } from "../../models/collections/CollectionRecord.js";
 import { User } from "../../models/User.js";
-import { validateCreateShelf, validateAddShelfGame, type CreateShelfDto, type AddShelfGameDto, type ShelfResponseDto } from "../../dtos/shelf.dto.js";
+import { validateCreateShelf, validateUpdateShelf, validateAddShelfGame, type CreateShelfDto, type UpdateShelfDto, type AddShelfGameDto, type ShelfResponseDto } from "../../dtos/shelf.dto.js";
 
 const shelfRepository = AppDataSource.getRepository(Shelf);
 const shelfGameRepository = AppDataSource.getRepository(ShelfGame);
@@ -133,6 +133,44 @@ async function addShelf(req: Request, res: Response) {
   res.status(201).json(toShelfResponse(savedShelf));
 }
 
+async function updateShelf(req: Request, res: Response) {
+  const userId = Number(req.user?.id);
+  const paramId = Number(req.params.id);
+  if (!paramId || isNaN(paramId)) {
+    res.status(400).json({ message: "Bad Request" });
+    return;
+  }
+
+  const validation = validateUpdateShelf(req.body);
+  if (!validation.isValid) {
+    res.status(400).json({ errors: validation.errors });
+    return;
+  }
+
+  const shelf = await findShelf(paramId, userId);
+  if (!shelf) {
+    res.status(404).json({ message: "Shelf not found" });
+    return;
+  }
+
+  const dto: UpdateShelfDto = req.body;
+
+  if (dto.name !== undefined) {
+    shelf.name = dto.name;
+  }
+
+  if (dto.description !== undefined) {
+    shelf.description = dto.description;
+  }
+
+  if (dto.isPublic !== undefined) {
+    shelf.isPublic = dto.isPublic;
+  }
+
+  const savedShelf = await shelfRepository.save(shelf);
+  res.json(toShelfResponse(savedShelf));
+}
+
 async function addGameToShelf(req: Request, res: Response) {
   const userId = Number(req.user?.id);
   const paramId = Number(req.params.id);
@@ -237,6 +275,7 @@ export {
     getAllPublicShelves,
     getPublicShelf,
     addShelf,
+    updateShelf,
     addGameToShelf,
     removeGameFromShelf,
     deleteShelf

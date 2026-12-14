@@ -18,7 +18,7 @@ async function handleLogin() {
 
     try {
         await login(email.value, password.value)
-        const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/collection'
+        const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
         router.push(redirect)
     } catch (err) {
         if (err instanceof Error) {

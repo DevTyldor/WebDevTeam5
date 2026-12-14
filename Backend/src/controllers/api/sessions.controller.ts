@@ -4,6 +4,9 @@ import { Session } from "../../models/game_sessions/Session.js";
 import { validateCreateSession, toSessionDto } from "../../dtos/session.dto.js";
 import type { CreateSessionDto } from "../../dtos/session.dto.js";
 import { User } from "../../models/User.js";
+import { SessionGame } from "../../models/game_sessions/SessionGame.js";
+import { SessionSignup } from "../../models/game_sessions/Signup.js";
+const signupRepository = AppDataSource.getRepository(SessionSignup);
 const userRepository = AppDataSource.getRepository(User);
 const sessionRepository = AppDataSource.getRepository(Session);
 
@@ -213,5 +216,122 @@ export async function deleteSession(req: Request, res: Response) {
     .json({ message: `Successfully deleted ${session.name}` });
 }
 
-// TODO: implement this once a central member system exists over gameshelf as a whole, not just game sessions.
-export async function addSignup(req: Request, res: Response) {}
+
+async function loadSessionDto(id: number) {
+  const session = await sessionRepository.findOne({
+    where: { id },
+    relations: { games: true, signups: { game: true } },
+  });
+  return session ? toSessionDto(session) : null;
+}
+
+async function syncSessionStatus(session: Session) {
+  if (session.status === "cancelled") return;
+  const confirmed = await signupRepository.count({
+    where: { session: { id: session.id }, status: "confirmed" },
+  });
+  const status = confirmed >= session.capacity ? "full" : "open";
+  if (status !== session.status) {
+    await sessionRepository.update(session.id, { status });
+  }
+}
+
+export async function addSignup(req: Request, res: Response) {
+  const sessionId = Number(req.params.id);
+  if (!Number.isInteger(sessionId) || sessionId <= 0) {
+    return res.status(400).json({ message: "Invalid session ID" });
+  }
+
+  const rawGameId = req.body?.gameId;
+  const gameId =
+    rawGameId === undefined || rawGameId === null || rawGameId === ""
+      ? null
+      : Number(rawGameId);
+  if (gameId !== null && (!Number.isInteger(gameId) || gameId <= 0)) {
+    return res.status(400).json({ message: "Invalid game ID" });
+  }
+
+  const session = await sessionRepository.findOne({
+    where: { id: sessionId },
+    relations: { games: true },
+  });
+  if (!session) {
+    return res.status(404).json({ message: "Session not found" });
+  }
+  if (session.status === "cancelled") {
+    return res
+      .status(409)
+      .json({ message: "This session has been cancelled." });
+  }
+  if (gameId !== null && !session.games.some((g) => g.id === gameId)) {
+    return res
+      .status(400)
+      .json({ message: "Game is not part of this session." });
+  }
+
+  const memberId = String(req.user!.id);
+
+  const existing = await signupRepository.findOne({
+    where: { memberId, session: { id: sessionId } },
+  });
+  if (existing) {
+    return res
+      .status(409)
+      .json({ message: "You are already signed up for this session." });
+  }
+
+  const confirmedCount = await signupRepository.count({
+    where: { session: { id: sessionId }, status: "confirmed" },
+  });
+
+  const signup = new SessionSignup(
+    memberId,
+    confirmedCount < session.capacity ? "confirmed" : "waiting",
+    new Date().toISOString(),
+  );
+  signup.session = session;
+  signup.game = gameId ? ({ id: gameId } as SessionGame) : null;
+  await signupRepository.save(signup);
+
+  await syncSessionStatus(session);
+
+  return res.status(201).json(await loadSessionDto(sessionId));
+}
+
+export async function cancelSignup(req: Request, res: Response) {
+  const sessionId = Number(req.params.id);
+  if (!Number.isInteger(sessionId) || sessionId <= 0) {
+    return res.status(400).json({ message: "Invalid session ID" });
+  }
+
+  const session = await sessionRepository.findOneBy({ id: sessionId });
+  if (!session) {
+    return res.status(404).json({ message: "Session not found" });
+  }
+
+  const signup = await signupRepository.findOne({
+    where: { memberId: String(req.user!.id), session: { id: sessionId } },
+  });
+  if (!signup) {
+    return res
+      .status(404)
+      .json({ message: "You are not signed up for this session." });
+  }
+
+  const wasConfirmed = signup.status === "confirmed";
+  await signupRepository.delete(signup.id);
+
+  if (wasConfirmed && session.status !== "cancelled") {
+    const next = await signupRepository.findOne({
+      where: { session: { id: sessionId }, status: "waiting" },
+      order: { createdAt: "ASC", id: "ASC" },
+    });
+    if (next) {
+      await signupRepository.update(next.id, { status: "confirmed" });
+    }
+  }
+
+  await syncSessionStatus(session);
+
+  return res.status(200).json(await loadSessionDto(sessionId));
+}

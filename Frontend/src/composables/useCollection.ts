@@ -192,6 +192,26 @@ export function useCollection() {
     return shelves.value.find(s => s.id === id)
   }
 
+  async function getAllPublicShelves() {
+    if (loading.value) return
+
+    loading.value = true
+    error.value = null
+
+    try {
+      return await request<Shelf[]>('/api/shelves/public')
+    } catch (err) {
+      if (err instanceof Error) {
+        error.value = err.message
+      } else {
+        error.value = 'An unknown error occurred'
+      }
+      return undefined
+    } finally {
+      loading.value = false
+    }
+  }
+
   async function getPublicShelf(id: number) {
     if (loading.value) return
 
@@ -332,6 +352,7 @@ export function useCollection() {
     addPlay,
     rateGame,
     getShelf,
+    getAllPublicShelves,
     getPublicShelf,
     getShelfGames,
     addShelf,

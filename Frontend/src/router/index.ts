@@ -89,6 +89,12 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: "/collection/public-shelves",
+      name: "Public Shelves",
+      component: () => import("../pages/collections/PublicShelves.vue"),
+      meta: { requiresAuth: true },
+    },
+    {
       path: "/collection/public-shelf/:id",
       name: "Public Shelf",
       component: () => import("../pages/collections/PublicShelf.vue"),

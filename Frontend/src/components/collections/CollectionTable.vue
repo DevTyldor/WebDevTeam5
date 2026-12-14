@@ -9,6 +9,7 @@ defineProps<{
 const emit = defineEmits<{
     play: [id: number]
     rate: [id: number, rating: number]
+    note: [id: number, note: string]
     remove: [id: number]
 }>()
 
@@ -17,6 +18,11 @@ const { getImage } = useCollection()
 function changeRating(id: number, event: Event) {
     const select = event.target as HTMLSelectElement
     emit('rate', id, Number(select.value))
+}
+
+function changeNote(id: number, event: Event) {
+    const input = event.target as HTMLInputElement
+    emit('note', id, input.value)
 }
 </script>
 
@@ -53,7 +59,9 @@ function changeRating(id: number, event: Event) {
                             <option :value="5">5</option>
                         </select>
                     </td>
-                    <td>{{ record.note }}</td>
+                    <td>
+                        <input type="text" :value="record.note" @change="changeNote(record.id, $event)">
+                    </td>
                     <td>
                         <div class="flex gap-sm">
                             <button type="button" class="btn btn-primary" @click="emit('play', record.id)">+1 play</button>

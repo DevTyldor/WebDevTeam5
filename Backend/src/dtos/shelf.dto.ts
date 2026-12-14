@@ -4,6 +4,12 @@ export interface CreateShelfDto {
   isPublic?: boolean;
 }
 
+export interface UpdateShelfDto {
+  name?: string;
+  description?: string;
+  isPublic?: boolean;
+}
+
 export interface AddShelfGameDto {
   gameId: number;
 }
@@ -31,6 +37,31 @@ export function validateCreateShelf(dto: any): { isValid: boolean; errors: strin
     errors.push("Name is required and must be a string");
   } else if (dto.name.length < 2) {
     errors.push("Name must be at least 2 characters long");
+  }
+
+  if (dto.description !== undefined && typeof dto.description !== "string") {
+    errors.push("Description must be a string");
+  }
+
+  if (dto.isPublic !== undefined && typeof dto.isPublic !== "boolean") {
+    errors.push("isPublic must be true or false");
+  }
+
+  return {
+    isValid: errors.length === 0,
+    errors: errors,
+  };
+}
+
+export function validateUpdateShelf(dto: any): { isValid: boolean; errors: string[] } {
+  const errors: string[] = [];
+
+  if (dto.name !== undefined) {
+    if (typeof dto.name !== "string") {
+      errors.push("Name must be a string");
+    } else if (dto.name.length < 2) {
+      errors.push("Name must be at least 2 characters long");
+    }
   }
 
   if (dto.description !== undefined && typeof dto.description !== "string") {

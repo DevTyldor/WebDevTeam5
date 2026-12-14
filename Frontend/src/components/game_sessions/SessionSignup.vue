@@ -100,8 +100,9 @@ onMounted(() => {
 
                             <select v-model="selectedGame" name="game" id="game">
                                 <option value="">I won't bring a game</option>
-                                <option :value="1">Catan</option>
-                                <option :value="2">Gloomhaven</option>
+                                <option v-for="game in currentSession.games" :key="game.id" :value="game.id">
+                                    {{ game.name }}
+                                </option>
                             </select>
                         </div>
                     </div>

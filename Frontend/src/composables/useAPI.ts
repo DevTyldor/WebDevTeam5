@@ -33,9 +33,14 @@ export function useAPI() {
 
     if (!response.ok) {
       const body = await response.json().catch(() => null);
-      throw new Error(
-        body?.message ?? `Server responded with status: ${response.status}`,
-      );
+      let message = `Server responded with status: ${response.status}`;
+      if (body?.message) {
+        message = body.message;
+      }
+      if (body?.errors) {
+        message = body.errors.join(" ");
+      }
+      throw new Error(message);
     }
 
     if (response.status === 204) {

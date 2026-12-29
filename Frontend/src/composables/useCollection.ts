@@ -1,22 +1,9 @@
-import { ref, computed } from 'vue'
+import { computed } from 'vue'
 import { useAPI } from './useAPI'
+import { games, records, shelves, loading, error, getErrorMessage } from './collectionState'
 import type { Game } from '../types/Game'
 import type { CollectionRecord, RecordStatus } from '../types/CollectionRecord'
 import type { Shelf } from '../types/Shelf'
-
-const games = ref<Game[]>([])
-const records = ref<CollectionRecord[]>([])
-const shelves = ref<Shelf[]>([])
-
-const loading = ref(false)
-const error = ref<string | null>(null)
-
-function getErrorMessage(err: unknown) {
-  if (err instanceof Error) {
-    return err.message
-  }
-  return 'An unknown error occurred'
-}
 
 export function useCollection() {
   const { request } = useAPI()

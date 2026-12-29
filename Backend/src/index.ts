@@ -2,19 +2,14 @@ import "dotenv/config";
 import "reflect-metadata";
 import express from "express";
 import cors from "cors";
-import path from "node:path";
 import type { Request, Response, NextFunction } from "express";
 import sessionApiRouter from "../src/routes/api/session.routes.js";
 
-import collectionRouter from "./routes/collection.routes.js";
 import collectionApiRouter from "./routes/api/collection.routes.js";
 import shelfApiRouter from "./routes/api/shelf.routes.js";
 import authApiRouter from "./routes/api/auth.routes.js";
 import userApiRouter from "./routes/api/user.routes.js";
 import gameApiRouter from "./routes/api/game.routes.js";
-import { fileURLToPath } from "node:url";
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 import { AppDataSource } from "./data-source.js";
 
@@ -38,11 +33,7 @@ AppDataSource.initialize()
     await seedUsers();
     await seedCollections();
 
-    app.set("view engine", "ejs");
-    app.set("views", path.join(__dirname, "views"));
-
     app.use(express.json());
-    app.use(express.urlencoded({ extended: true }));
 
     app.use((req: Request, res: Response, next: NextFunction) => {
       console.log(`Request: ${req.method} ${req.url}`);
@@ -51,7 +42,6 @@ AppDataSource.initialize()
 
     app.use(cors());
 
-    app.use("/collections", collectionRouter);
     //app.use("/sessions", sessionRouter); DEPRECATED, use /api/sessions 
     
     app.use("/api/sessions", sessionApiRouter);

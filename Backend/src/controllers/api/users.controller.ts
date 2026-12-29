@@ -1,6 +1,9 @@
 import type { Request, Response } from "express";
 import { AppDataSource } from "../../data-source.js";
 import { User } from "../../models/User.js";
+import { CollectionRecord } from "../../models/collections/CollectionRecord.js";
+import { Shelf } from "../../models/collections/Shelf.js";
+import { ShelfGame } from "../../models/collections/ShelfGame.js";
 import {
   validateUpdateUser,
   type UpdateUserDto,
@@ -11,6 +14,9 @@ import {
 import { hashPassword } from "../../utils/password.js";
 
 const userRepository = AppDataSource.getRepository(User);
+const recordRepository = AppDataSource.getRepository(CollectionRecord);
+const shelfRepository = AppDataSource.getRepository(Shelf);
+const shelfGameRepository = AppDataSource.getRepository(ShelfGame);
 
 async function getAllUsers(req: Request, res: Response) {
   const users = await userRepository.find();
@@ -159,7 +165,14 @@ async function deleteUser(req: Request, res: Response) {
     return;
   }
 
-  await userRepository.remove(user);
+  const shelves = await shelfRepository.find({ where: { owner: { id: userId } } });
+  for (const shelf of shelves) {
+    await shelfGameRepository.delete({ shelf: { id: shelf.id } });
+  }
+  await shelfRepository.delete({ owner: { id: userId } });
+  await recordRepository.delete({ owner: { id: userId } });
+  await userRepository.delete({ id: userId });
+
   res.status(204).send();
 }
 

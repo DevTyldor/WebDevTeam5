@@ -1,6 +1,6 @@
 import { ref, computed } from "vue";
 import { useAPI } from "./useAPI";
-import { token, currentUser, type CurrentUser } from "./authState";
+import { token, currentUser, expireSession, type CurrentUser } from "./authState";
 
 const userError = ref<string | null>(null);
 
@@ -36,6 +36,7 @@ export function useCurrentUser() {
 
     const id = getUserIdFromToken();
     if (id === null) {
+      if (token.value) expireSession();
       currentUser.value = null;
       return;
     }

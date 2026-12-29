@@ -10,9 +10,11 @@ export interface CurrentUser {
 
 export const token = ref(localStorage.getItem("auth_token") || "");
 export const currentUser = ref<CurrentUser | null>(null);
+export const sessionExpired = ref(false);
 
 export function setToken(value: string) {
   token.value = value;
+  sessionExpired.value = false;
   localStorage.setItem("auth_token", value);
 }
 
@@ -21,4 +23,9 @@ export function clearAuth() {
   currentUser.value = null;
   localStorage.removeItem("auth_token");
   localStorage.removeItem("user_role"); // old key, can go once cleaned up
+}
+
+export function expireSession() {
+  clearAuth();
+  sessionExpired.value = true;
 }

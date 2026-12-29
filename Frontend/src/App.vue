@@ -6,6 +6,7 @@ import AppNav from './components/layout/AppNav.vue'
 import AppHeader from './components/layout/AppHeader.vue'
 import { useAuth } from './composables/useAuth'
 import { useCurrentUser } from './composables/useCurrentUser.ts'
+import { sessionExpired } from './composables/authState'
 const { fetchCurrentUser } = useCurrentUser();
 
 onMounted(fetchCurrentUser)
@@ -14,7 +15,7 @@ const router = useRouter()
 const { isLoggedIn } = useAuth()
 
 watch(isLoggedIn, (loggedIn) => {
-  if (!loggedIn) {
+  if (!loggedIn && !sessionExpired.value) {
     router.push('/login')
   }
 })
@@ -72,5 +73,3 @@ watch(isLoggedIn, (loggedIn) => {
   }
 }
 </style>
-
-<!-- Github push test -->

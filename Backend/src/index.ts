@@ -33,14 +33,13 @@ AppDataSource.initialize()
     await seedUsers();
     await seedCollections();
 
+    app.use(cors());
     app.use(express.json());
 
     app.use((req: Request, res: Response, next: NextFunction) => {
       console.log(`Request: ${req.method} ${req.url}`);
       next(); // without this, the request would stop here
     });
-
-    app.use(cors());
 
     //app.use("/sessions", sessionRouter); DEPRECATED, use /api/sessions 
     
@@ -57,6 +56,16 @@ AppDataSource.initialize()
 
     app.use((req: Request, res: Response) => {
       res.status(404).send("<h1>404 - Page Not Found</h1>");
+    });
+
+    app.use((error: any, req: Request, res: Response, next: NextFunction) => {
+      console.error("Error:", error);
+      const status = error.status || 500;
+      let message = "Internal server error";
+      if (status !== 500) {
+        message = error.message;
+      }
+      res.status(status).json({ message: message });
     });
 
     app.listen(PORT, () => {

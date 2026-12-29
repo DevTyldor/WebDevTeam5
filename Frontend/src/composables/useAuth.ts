@@ -1,8 +1,7 @@
 import { computed } from "vue";
+import { API_BASE } from "./useAPI";
 import { useCurrentUser } from "./useCurrentUser";
 import { token, setToken, clearAuth } from "./authState";
-
-const API_BASE = "http://localhost:3000";
 
 export function useAuth() {
   const { isCommittee, fetchCurrentUser } = useCurrentUser();

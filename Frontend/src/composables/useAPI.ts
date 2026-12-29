@@ -1,6 +1,6 @@
 import { token, expireSession } from "./authState";
 
-const API_BASE = "http://localhost:3000";
+export const API_BASE = "http://localhost:3000";
 
 export function useAPI() {
   async function request<T>(

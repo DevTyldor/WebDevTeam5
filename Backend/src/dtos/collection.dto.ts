@@ -58,8 +58,8 @@ export function validateUpdateRecord(dto: any): { isValid: boolean; errors: stri
   }
 
   if (dto.rating !== undefined) {
-    if (typeof dto.rating !== "number") {
-      errors.push("Rating must be a number");
+    if (!Number.isInteger(dto.rating)) {
+      errors.push("Rating must be a whole number");
     } else if (dto.rating < 1 || dto.rating > 5) {
       errors.push("Rating must be between 1 and 5");
     }

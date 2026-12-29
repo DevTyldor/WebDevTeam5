@@ -6,7 +6,6 @@ import path from "node:path";
 import type { Request, Response, NextFunction } from "express";
 import sessionApiRouter from "../src/routes/api/session.routes.js";
 
-import collectionRouter from "./routes/collection.routes.js";
 import collectionApiRouter from "./routes/api/collection.routes.js";
 import shelfApiRouter from "./routes/api/shelf.routes.js";
 import authApiRouter from "./routes/api/auth.routes.js";
@@ -51,7 +50,6 @@ AppDataSource.initialize()
 
     app.use(cors());
 
-    app.use("/collections", collectionRouter);
     //app.use("/sessions", sessionRouter); DEPRECATED, use /api/sessions 
     
     app.use("/api/sessions", sessionApiRouter);

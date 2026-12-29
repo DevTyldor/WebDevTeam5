@@ -54,7 +54,7 @@ onMounted(async () => {
                     <tbody>
                         <tr v-for="game in shelf.games" :key="game.id">
                             <td>
-                                <img v-if="game.image" :src="game.image" width="60">
+                                <img v-if="game.image" :src="game.image" :alt="game.title" width="60">
                             </td>
                             <td>{{ game.title }}</td>
                         </tr>

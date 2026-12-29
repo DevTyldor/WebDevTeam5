@@ -43,7 +43,7 @@ function changeNote(id: number, event: Event) {
             <tbody>
                 <tr v-for="record in records" :key="record.id">
                     <td>
-                        <img v-if="getImage(record.game.id)" :src="getImage(record.game.id)" width="60">
+                        <img v-if="getImage(record.game.id)" :src="getImage(record.game.id)" :alt="record.game.title" width="60">
                     </td>
                     <td>{{ record.game.title }}</td>
                     <td>{{ record.status }}</td>

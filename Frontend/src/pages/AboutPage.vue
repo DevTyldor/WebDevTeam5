@@ -11,14 +11,6 @@ const sections = [
   {
     title: 'Collections and shelves',
     text: 'Keep track of the games you own with a status, play count, rating and note. You can have at most three campaign games in progress and only rate a game after playing it. Sort your games onto shelves and make a shelf public to share it with other members.'
-  },
-  {
-    title: 'Wishlist',
-    text: 'Save the games you want to play or buy next, so you never lose track of a recommendation.'
-  },
-  {
-    title: 'Lending',
-    text: 'Lend your games to other members and borrow theirs, with requests and loans kept in one overview.'
   }
 ]
 </script>
@@ -36,8 +28,8 @@ const sections = [
       <section class="card intro-card">
         <h2>What is GameShelf?</h2>
         <p>
-          GameShelf brings everything the club needs into one place: planning game nights,
-          keeping track of who owns which games, and sharing them with other members.
+          GameShelf brings everything the club needs into one place: planning game nights
+          and keeping track of who owns which games.
         </p>
       </section>
 

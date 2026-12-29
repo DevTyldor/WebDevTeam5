@@ -12,7 +12,6 @@ import shelfApiRouter from "./routes/api/shelf.routes.js";
 import authApiRouter from "./routes/api/auth.routes.js";
 import userApiRouter from "./routes/api/user.routes.js";
 import gameApiRouter from "./routes/api/game.routes.js";
-import wishlistRouter from "./routes/wishlist.routes.js";
 import { fileURLToPath } from "node:url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -53,7 +52,6 @@ AppDataSource.initialize()
     app.use(cors());
 
     app.use("/collections", collectionRouter);
-    app.use("/wishlist", wishlistRouter);
     //app.use("/sessions", sessionRouter); DEPRECATED, use /api/sessions 
     
     app.use("/api/sessions", sessionApiRouter);

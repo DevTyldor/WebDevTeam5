@@ -30,5 +30,5 @@ export const AppDataSource = new DataSource({
         ShelfGame,
         Game,
         User
-    ] // add wishlist & lending entities.
+    ]
 });

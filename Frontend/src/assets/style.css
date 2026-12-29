@@ -85,7 +85,6 @@ p {
 
 .container,
 .header-inner,
-.nav-inner,
 main {
     width: min(100% - 48px, var(--content-width));
     margin-inline: auto;
@@ -149,12 +148,6 @@ nav {
     z-index: 10;
 }
 
-nav .nav-inner {
-    display: flex;
-    gap: 26px;
-    overflow-x: auto;
-}
-
 nav a {
     text-decoration: none;
     color: var(--muted);
@@ -168,15 +161,9 @@ nav a:hover {
     color: var(--primary);
 }
 
-nav a.active {
-    color: var(--primary);
-    border-bottom-color: var(--primary);
-}
-
 /* ---------- Cards ---------- */
 
-.card,
-.stat {
+.card {
     background: var(--surface);
     border: 1px solid var(--border);
     box-shadow: var(--shadow);
@@ -206,41 +193,9 @@ nav a.active {
     box-shadow: var(--shadow-hover);
 }
 
-/* ---------- Dashboard / Stats ---------- */
-
-.stats {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
-    margin-bottom: 30px;
-}
-
-.stat {
-    border-radius: var(--radius-lg);
-    padding: 20px;
-}
-
-.stat .number {
-    font-size: 30px;
-    font-weight: 700;
-    line-height: 1.15;
-    margin-bottom: 4px;
-}
-
-.stat .label {
-    color: var(--muted);
-    font-size: 14px;
-}
-
 /* ---------- Generic Grids ---------- */
 
 .grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 18px;
-}
-
-.data-model {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 18px;
@@ -278,26 +233,14 @@ nav a.active {
     line-height: 1.2;
 }
 
-.pending {
-    background: var(--orange-light);
-    color: var(--orange);
-}
-
-.approved,
-.available {
+.approved {
     background: var(--green-light);
     color: var(--green);
 }
 
-.rejected,
-.late {
+.rejected {
     background: var(--red-light);
     color: var(--red);
-}
-
-.loaned {
-    background: var(--orange-light);
-    color: var(--orange);
 }
 
 /* ---------- Tables ---------- */
@@ -337,74 +280,6 @@ tr:last-child td {
 
 tbody tr:hover {
     background: #fcfcff;
-}
-
-/* ---------- Rules / List Blocks ---------- */
-
-.rules {
-    display: grid;
-    gap: 12px;
-}
-
-.rule {
-    display: flex;
-    gap: 14px;
-    padding: 16px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-}
-
-.rule-number {
-    width: 30px;
-    height: 30px;
-    background: var(--primary-light);
-    color: var(--primary);
-    border-radius: 50%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    font-weight: 700;
-    flex-shrink: 0;
-}
-
-.rule strong {
-    display: block;
-    margin-bottom: 4px;
-}
-
-.rule span {
-    color: var(--muted);
-    line-height: 1.5;
-}
-
-/* ---------- Field Lists ---------- */
-
-.field-list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.field-list li {
-    padding: 10px 0;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-}
-
-.field-list li:last-child {
-    border-bottom: none;
-}
-
-.field-name {
-    font-weight: 600;
-}
-
-.field-type {
-    color: var(--muted);
-    font-size: 13px;
 }
 
 /* ---------- Notices ---------- */
@@ -586,9 +461,7 @@ footer {
 /* ---------- Responsive ---------- */
 
 @media (max-width: 900px) {
-    .stats,
-    .grid,
-    .data-model {
+    .grid {
         grid-template-columns: repeat(2, 1fr);
     }
 }
@@ -596,7 +469,6 @@ footer {
 @media (max-width: 600px) {
     .container,
     .header-inner,
-    .nav-inner,
     main {
         width: min(100% - 32px, var(--content-width));
     }
@@ -610,9 +482,7 @@ footer {
         padding-bottom: 45px;
     }
 
-    .stats,
-    .grid,
-    .data-model {
+    .grid {
         grid-template-columns: 1fr;
     }
 

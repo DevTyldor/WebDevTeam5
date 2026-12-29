@@ -17,20 +17,6 @@ const features = [
     to: '/collection',
     action: 'View collection',
     requiresAuth: true
-  },
-  {
-    title: 'Wishlist',
-    text: 'Save the games you want to play or buy next.',
-    to: '/wishlist',
-    action: 'Open wishlist',
-    requiresAuth: false
-  },
-  {
-    title: 'Lending',
-    text: 'Borrow games from other members and lend out your own.',
-    to: '/lending',
-    action: 'Go to lending',
-    requiresAuth: false
   }
 ]
 </script>

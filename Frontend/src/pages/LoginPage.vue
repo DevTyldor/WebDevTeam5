@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '../composables/useAuth'
+import { sessionExpired } from '../composables/authState'
 
 const route = useRoute()
 const router = useRouter()
@@ -37,6 +38,8 @@ async function handleLogin() {
         <div class="section-title">
             <h2>Log-in</h2>
         </div>
+
+        <p v-if="sessionExpired" class="notice">Your session has expired. Please log in again.</p>
 
         <form class="card" @submit.prevent="handleLogin">
             <div class="form-group">

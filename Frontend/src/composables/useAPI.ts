@@ -1,4 +1,4 @@
-import { token, clearAuth } from "./authState";
+import { token, expireSession } from "./authState";
 
 const API_BASE = "http://localhost:3000";
 
@@ -20,9 +20,14 @@ export function useAPI() {
     });
 
     if (response.status === 401) {
-      clearAuth();
+      expireSession();
       const { default: router } = await import("@/router");
-      router.push("/login");
+
+      const currentPage = router.currentRoute.value;
+      if (currentPage.path !== "/login") {
+        const query = { redirect: currentPage.fullPath };
+        router.push({ path: "/login", query });
+      }
       throw new Error("Session expired");
     }
 

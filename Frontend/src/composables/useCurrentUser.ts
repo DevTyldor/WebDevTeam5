@@ -1,6 +1,6 @@
 import { ref, computed } from "vue";
 import { useAPI } from "./useAPI";
-import { token, currentUser, type CurrentUser } from "./authState";
+import { token, currentUser, expireSession, type CurrentUser } from "./authState";
 
 const userError = ref<string | null>(null);
 
@@ -21,6 +21,12 @@ function getUserIdFromToken(): number | null {
   }
 }
 
+export function checkToken() {
+  if (token.value && getUserIdFromToken() === null) {
+    expireSession();
+  }
+}
+
 export function useCurrentUser() {
   const { request } = useAPI();
 
@@ -33,6 +39,7 @@ export function useCurrentUser() {
 
   async function fetchCurrentUser() {
     userError.value = null;
+    checkToken();
 
     const id = getUserIdFromToken();
     if (id === null) {

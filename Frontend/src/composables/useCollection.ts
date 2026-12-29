@@ -11,6 +11,13 @@ const shelves = ref<Shelf[]>([])
 const loading = ref(false)
 const error = ref<string | null>(null)
 
+function getErrorMessage(err: unknown) {
+  if (err instanceof Error) {
+    return err.message
+  }
+  return 'An unknown error occurred'
+}
+
 export function useCollection() {
   const { request } = useAPI()
 
@@ -46,11 +53,7 @@ export function useCollection() {
       records.value = await request<CollectionRecord[]>('/api/collections')
       shelves.value = await request<Shelf[]>('/api/shelves')
     } catch (err) {
-      if (err instanceof Error) {
-        error.value = err.message
-      } else {
-        error.value = 'An unknown error occurred'
-      }
+      error.value = getErrorMessage(err)
     } finally {
       loading.value = false
     }
@@ -70,11 +73,7 @@ export function useCollection() {
       games.value.push(created)
       return created
     } catch (err) {
-      if (err instanceof Error) {
-        error.value = err.message
-      } else {
-        error.value = 'An unknown error occurred'
-      }
+      error.value = getErrorMessage(err)
       return undefined
     } finally {
       loading.value = false
@@ -98,11 +97,7 @@ export function useCollection() {
       })
       records.value.push(created)
     } catch (err) {
-      if (err instanceof Error) {
-        error.value = err.message
-      } else {
-        error.value = 'An unknown error occurred'
-      }
+      error.value = getErrorMessage(err)
     } finally {
       loading.value = false
     }
@@ -126,11 +121,7 @@ export function useCollection() {
       }
       records.value = records.value.filter(record => record.id !== id)
     } catch (err) {
-      if (err instanceof Error) {
-        error.value = err.message
-      } else {
-        error.value = 'An unknown error occurred'
-      }
+      error.value = getErrorMessage(err)
     } finally {
       loading.value = false
     }
@@ -152,11 +143,7 @@ export function useCollection() {
         record.status = updated.status
       }
     } catch (err) {
-      if (err instanceof Error) {
-        error.value = err.message
-      } else {
-        error.value = 'An unknown error occurred'
-      }
+      error.value = getErrorMessage(err)
     } finally {
       loading.value = false
     }
@@ -178,11 +165,7 @@ export function useCollection() {
         record.rating = updated.rating
       }
     } catch (err) {
-      if (err instanceof Error) {
-        error.value = err.message
-      } else {
-        error.value = 'An unknown error occurred'
-      }
+      error.value = getErrorMessage(err)
     } finally {
       loading.value = false
     }
@@ -204,11 +187,7 @@ export function useCollection() {
         record.note = updated.note
       }
     } catch (err) {
-      if (err instanceof Error) {
-        error.value = err.message
-      } else {
-        error.value = 'An unknown error occurred'
-      }
+      error.value = getErrorMessage(err)
     } finally {
       loading.value = false
     }
@@ -227,11 +206,7 @@ export function useCollection() {
     try {
       return await request<Shelf[]>('/api/shelves/public')
     } catch (err) {
-      if (err instanceof Error) {
-        error.value = err.message
-      } else {
-        error.value = 'An unknown error occurred'
-      }
+      error.value = getErrorMessage(err)
       return undefined
     } finally {
       loading.value = false
@@ -247,11 +222,7 @@ export function useCollection() {
     try {
       return await request<Shelf>(`/api/shelves/public/${id}`)
     } catch (err) {
-      if (err instanceof Error) {
-        error.value = err.message
-      } else {
-        error.value = 'An unknown error occurred'
-      }
+      error.value = getErrorMessage(err)
       return undefined
     } finally {
       loading.value = false
@@ -279,11 +250,7 @@ export function useCollection() {
       })
       shelves.value.push(created)
     } catch (err) {
-      if (err instanceof Error) {
-        error.value = err.message
-      } else {
-        error.value = 'An unknown error occurred'
-      }
+      error.value = getErrorMessage(err)
     } finally {
       loading.value = false
     }
@@ -307,11 +274,7 @@ export function useCollection() {
         shelf.isPublic = updated.isPublic
       }
     } catch (err) {
-      if (err instanceof Error) {
-        error.value = err.message
-      } else {
-        error.value = 'An unknown error occurred'
-      }
+      error.value = getErrorMessage(err)
     } finally {
       loading.value = false
     }
@@ -329,11 +292,7 @@ export function useCollection() {
       })
       shelves.value = shelves.value.filter(shelf => shelf.id !== id)
     } catch (err) {
-      if (err instanceof Error) {
-        error.value = err.message
-      } else {
-        error.value = 'An unknown error occurred'
-      }
+      error.value = getErrorMessage(err)
     } finally {
       loading.value = false
     }
@@ -355,11 +314,7 @@ export function useCollection() {
         shelf.games = updated.games
       }
     } catch (err) {
-      if (err instanceof Error) {
-        error.value = err.message
-      } else {
-        error.value = 'An unknown error occurred'
-      }
+      error.value = getErrorMessage(err)
     } finally {
       loading.value = false
     }
@@ -380,11 +335,7 @@ export function useCollection() {
         shelf.games = shelf.games.filter(game => game.id !== gameId)
       }
     } catch (err) {
-      if (err instanceof Error) {
-        error.value = err.message
-      } else {
-        error.value = 'An unknown error occurred'
-      }
+      error.value = getErrorMessage(err)
     } finally {
       loading.value = false
     }

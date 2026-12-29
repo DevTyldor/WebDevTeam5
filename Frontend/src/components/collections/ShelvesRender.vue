@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import { useCollection } from '../../composables/useCollection'
+import { useShelves } from '../../composables/useShelves'
 import ShelvesTable from './ShelvesTable.vue'
 import ShelfForm from './ShelfForm.vue'
 
-const { myShelves, loading, error, fetchCollection, addShelf, deleteShelf } = useCollection()
+const { loading, error, fetchCollection } = useCollection()
+const { myShelves, addShelf, deleteShelf } = useShelves()
 
 onMounted(() => {
     fetchCollection()

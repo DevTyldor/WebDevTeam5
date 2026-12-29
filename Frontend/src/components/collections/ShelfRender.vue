@@ -2,22 +2,14 @@
 import { computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useCollection } from '../../composables/useCollection'
+import { useShelves } from '../../composables/useShelves'
 import ShelfGamesTable from './ShelfGamesTable.vue'
 import ShelfGameForm from './ShelfGameForm.vue'
 import EditShelfForm from './EditShelfForm.vue'
 
 const route = useRoute()
-const {
-    myGames,
-    loading,
-    error,
-    fetchCollection,
-    getShelf,
-    getShelfGames,
-    addToShelf,
-    removeFromShelf,
-    updateShelf
-} = useCollection()
+const { myGames, loading, error, fetchCollection } = useCollection()
+const { getShelf, getShelfGames, addToShelf, removeFromShelf, updateShelf } = useShelves()
 
 const shelfId = Number(route.params.id)
 

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { useCollection } from '../../composables/useCollection'
+import { useShelves } from '../../composables/useShelves'
 import type { Shelf } from '../../types/Shelf'
 
 const route = useRoute()
-const { getPublicShelf } = useCollection()
+const { getPublicShelf } = useShelves()
 
 const shelfId = Number(route.params.id)
 

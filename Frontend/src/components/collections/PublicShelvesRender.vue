@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { useCollection } from '../../composables/useCollection'
+import { useShelves } from '../../composables/useShelves'
 import type { Shelf } from '../../types/Shelf'
 
-const { error, getAllPublicShelves } = useCollection()
+const { error, getAllPublicShelves } = useShelves()
 
 const shelves = ref<Shelf[]>([])
 const loading = ref<boolean>(true)

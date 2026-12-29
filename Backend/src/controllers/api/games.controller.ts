@@ -23,6 +23,20 @@ async function addGame(req: Request, res: Response) {
     image = "";
   }
 
+  const existing = await gameRepository.findOneBy({
+    title: dto.title,
+    publisher: dto.publisher,
+    releaseYear: dto.releaseYear,
+    category: dto.category,
+    minPlayers: dto.minPlayers,
+    maxPlayers: dto.maxPlayers,
+    playingTime: dto.playingTime,
+  });
+  if (existing) {
+    res.status(409).json({ message: "This game is already in the catalogue" });
+    return;
+  }
+
   const newGame = new Game(
     dto.title,
     dto.publisher,

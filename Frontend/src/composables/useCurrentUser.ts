@@ -21,6 +21,12 @@ function getUserIdFromToken(): number | null {
   }
 }
 
+export function checkToken() {
+  if (token.value && getUserIdFromToken() === null) {
+    expireSession();
+  }
+}
+
 export function useCurrentUser() {
   const { request } = useAPI();
 
@@ -33,10 +39,10 @@ export function useCurrentUser() {
 
   async function fetchCurrentUser() {
     userError.value = null;
+    checkToken();
 
     const id = getUserIdFromToken();
     if (id === null) {
-      if (token.value) expireSession();
       currentUser.value = null;
       return;
     }

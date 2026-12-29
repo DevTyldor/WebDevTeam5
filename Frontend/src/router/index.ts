@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from "vue-router";
-import { useCurrentUser } from "../composables/useCurrentUser";
+import { useCurrentUser, checkToken } from "../composables/useCurrentUser";
 import HomePage from "../pages/HomePage.vue";
 import { useAuth } from "../composables/useAuth";
 
@@ -111,6 +111,8 @@ declare module "vue-router" {
 }
 
 router.beforeEach(async (to) => {
+  checkToken();
+
   const { isLoggedIn } = useAuth();
   const requiresAuth = to.matched.some((r) => r.meta.requiresAuth);
 

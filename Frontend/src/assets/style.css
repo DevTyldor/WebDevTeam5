@@ -14,8 +14,6 @@
     --primary-light: #eeeeff;
     --green: #18864b;
     --green-light: #e8f7ef;
-    --orange: #c56a00;
-    --orange-light: #fff2df;
     --red: #c53030;
     --red-hover: #9b2c2c;
     --red-light: #fdeaea;
@@ -293,16 +291,6 @@ tbody tr:hover {
     line-height: 1.6;
 }
 
-.notice.success {
-    background: var(--green-light);
-    color: var(--green);
-}
-
-.notice.warning {
-    background: var(--orange-light);
-    color: var(--orange);
-}
-
 .notice.error {
     background: var(--red-light);
     color: var(--red);
@@ -406,56 +394,12 @@ footer {
 
 /* ---------- Utility Classes ---------- */
 
-.text-muted {
-    color: var(--muted);
-}
-
-.text-primary {
-    color: var(--primary);
-}
-
-.text-success {
-    color: var(--green);
-}
-
-.text-warning {
-    color: var(--orange);
-}
-
-.text-danger {
-    color: var(--red);
-}
-
-.text-center {
-    text-align: center;
-}
-
-.hidden {
-    display: none !important;
-}
-
 .flex {
     display: flex;
 }
 
-.items-center {
-    align-items: center;
-}
-
-.justify-between {
-    justify-content: space-between;
-}
-
 .gap-sm {
     gap: 8px;
-}
-
-.gap-md {
-    gap: 16px;
-}
-
-.gap-lg {
-    gap: 24px;
 }
 
 /* ---------- Responsive ---------- */
